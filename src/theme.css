@@ -1,0 +1,80 @@
+/* Theme contract: components use roles, never palette values or theme selectors.
+   Change base colors here to recolor the whole workspace. */
+:root {
+  color-scheme: light;
+  --surface-page: #f6f8f6;
+  --surface-panel: #ffffff;
+  --surface-subtle: #f1f4f1;
+  --surface-raised: #e7ece7;
+  --text-primary: #28382f;
+  --text-heading: #203228;
+  --text-secondary: #66756b;
+  --border-default: #dce4dd;
+  --accent: #28664f;
+  --accent-hover: #1e4d3d;
+  --accent-text: var(--accent);
+  --on-accent: #ffffff;
+  --success: #49764e;
+  --warning: #8d6a25;
+  --danger: #a34646;
+  --danger-action: var(--danger);
+  --success-action: #28664f;
+  --info-action: #345f8b;
+  --warning-action: #79581d;
+  --switch-on: var(--success-action);
+  --switch-off: var(--danger-action);
+  --switch-thumb: var(--on-accent);
+  --info: #496d93;
+  --extra: #79638f;
+  --status-tint: 9%;
+  --shadow-color: #0000000d;
+  --backdrop: #10181070;
+
+  /* Shared derivations apply to both themes. */
+  --surface-hover: color-mix(in srgb, var(--text-primary) 5%, var(--surface-panel));
+  --accent-surface: color-mix(in srgb, var(--accent) 12%, var(--surface-panel));
+  --selection-background: color-mix(in srgb, var(--accent) 25%, var(--surface-panel));
+  --focus-ring: color-mix(in srgb, var(--accent) 65%, var(--text-primary));
+  --success-surface: color-mix(in srgb, var(--success) var(--status-tint), var(--surface-subtle));
+  --warning-surface: color-mix(in srgb, var(--warning) var(--status-tint), var(--surface-subtle));
+  --danger-surface: color-mix(in srgb, var(--danger) var(--status-tint), var(--surface-subtle));
+  --info-surface: color-mix(in srgb, var(--info) var(--status-tint), var(--surface-subtle));
+  --extra-surface: color-mix(in srgb, var(--extra) var(--status-tint), var(--surface-subtle));
+  --shadow-panel: 0 3px 14px var(--shadow-color);
+  --shadow-dialog: 0 24px 100px var(--shadow-color);
+  --chart-1: color-mix(in srgb, var(--accent) 50%, var(--surface-panel));
+  --chart-2: color-mix(in srgb, var(--accent) 65%, var(--surface-panel));
+  --chart-3: color-mix(in srgb, var(--accent) 80%, var(--surface-panel));
+  --chart-4: var(--accent);
+  --chart-5: var(--accent-hover);
+  --chart-6: color-mix(in srgb, var(--accent) 65%, var(--text-primary));
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface-page: #121212;
+  --surface-panel: #1c1c1c;
+  --surface-subtle: #232323;
+  --surface-raised: #303030;
+  --text-primary: #dedede;
+  --text-heading: #f0f0f0;
+  --text-secondary: #adadad;
+  --border-default: #3b3b3b;
+  --accent: #565656;
+  --accent-hover: #666666;
+  --accent-text: #e0e0e0;
+  --on-accent: #ffffff;
+  --success: #8bd5a5;
+  --warning: #e5c071;
+  --danger: #f19797;
+  --danger-action: #8c383e;
+  --success-action: #245e42;
+  --info-action: #315681;
+  --warning-action: #75571f;
+  --info: #9bc1ef;
+  --extra: #c4afe9;
+  /* Panels stay neutral; text and icons carry status meaning. */
+  --status-tint: 0%;
+  --shadow-color: #00000040;
+  --backdrop: #00000099;
+}
