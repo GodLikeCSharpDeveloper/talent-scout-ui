@@ -32,10 +32,24 @@ export function fakeChrome() {
     runtime: {
       id: 'extension-test',
       sendMessage: vi.fn<(message: { type: string; request: ApiRequest }) => Promise<ApiReply>>(
-        async () => ({
+        async ({ request }) => ({
           ok: true,
-          data: { configured: true, provider: 'Unipile', webhookUrlConfigured: true },
+          data:
+            request.path === '/api/connections'
+              ? { connections: [], linkedInAvailable: true, calendlyAvailable: true }
+              : { configured: true, provider: 'Unipile', webhookUrlConfigured: true },
         }),
+      ),
+    },
+    identity: {
+      getRedirectURL: vi.fn(
+        (_path?: string) => 'https://' + 'a'.repeat(32) + '.chromiumapp.org/connections-complete',
+      ),
+      launchWebAuthFlow: vi.fn(
+        async () =>
+          'https://' +
+          'a'.repeat(32) +
+          '.chromiumapp.org/connections-complete?state=test-flow&status=connected',
       ),
     },
     permissions: { request: vi.fn(async () => true) },

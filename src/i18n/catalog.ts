@@ -1,5 +1,47 @@
-// English keys, Ukrainian and Russian values. Server/user content is not translated.
 const rows = `
+TalentScout account|Акаунт TalentScout|Аккаунт TalentScout
+Sign in with LinkedIn|Увійти через LinkedIn|Войти через LinkedIn
+Connect LinkedIn to continue|Підключіть LinkedIn, щоб продовжити|Подключите LinkedIn, чтобы продолжить
+TalentScout sends messages from your LinkedIn account through Unipile. Connect it to open your workspace.|TalentScout надсилає повідомлення з вашого акаунта LinkedIn через Unipile. Підключіть його, щоб відкрити кабінет.|TalentScout отправляет сообщения с вашего аккаунта LinkedIn через Unipile. Подключите его, чтобы открыть кабинет.
+LinkedIn connected.|LinkedIn підключено.|LinkedIn подключён.
+Signing in…|Вхід…|Вход…
+Sign out|Вийти|Выйти
+Sign in required|Потрібен вхід|Нужно войти
+Account settings|Налаштування акаунта|Настройки аккаунта
+Signed in to TalentScout.|Ви увійшли в TalentScout.|Вы вошли в TalentScout.
+Sign-in was not completed.|Вхід не завершено.|Вход не завершён.
+Invalid sign-in response.|Некоректна відповідь входу.|Некорректный ответ входа.
+After sign-in, connect LinkedIn for outreach. Each account has its own workspace.|Після входу підключіть LinkedIn для спілкування. Кожен акаунт має власний кабінет.|После входа подключите LinkedIn для общения. У каждого аккаунта свой кабинет.
+Signed in. Connect LinkedIn in settings to enable outreach.|Вхід виконано. Підключіть LinkedIn у налаштуваннях для спілкування.|Вход выполнен. Подключите LinkedIn в настройках для общения.
+Sign-in succeeded. Configure Unipile on the server to enable outreach.|Вхід виконано. Налаштуйте Unipile на сервері для спілкування.|Вход выполнен. Настройте Unipile на сервере для общения.
+Your session expired. Sign in again.|Термін сесії минув. Увійдіть знову.|Сессия истекла. Войдите снова.
+Signed out on this device. Server logout could not be confirmed.|Вихід на цьому пристрої виконано. Серверний вихід не вдалося підтвердити.|Вы вышли на этом устройстве. Выход на сервере подтвердить не удалось.
+Account connected.|Акаунт підключено.|Аккаунт подключён.
+Reload the extension to enable account sign-in.|Перезавантажте розширення для підключення акаунтів.|Перезагрузите расширение для подключения аккаунтов.
+Account connection was not completed.|Підключення акаунта не завершено.|Подключение аккаунта не завершено.
+Account connection was not completed. Check the account status in settings.|Підключення не завершено. Перевірте стан акаунта в налаштуваннях.|Подключение не завершено. Проверьте состояние аккаунта в настройках.
+Invalid connection response.|Некоректна відповідь підключення.|Некорректный ответ подключения.
+Refresh|Оновити|Обновить
+Connected accounts|Підключені акаунти|Подключённые аккаунты
+Connect LinkedIn|Підключити LinkedIn|Подключить LinkedIn
+Connect Calendly|Підключити Calendly|Подключить Calendly
+Connect your API to manage accounts.|Підключіть API, щоб керувати акаунтами.|Подключите API для управления аккаунтами.
+No accounts connected.|Немає підключених акаунтів.|Нет подключённых аккаунтов.
+Reconnect account|Перепідключити акаунт|Переподключить аккаунт
+Disconnect account|Відключити акаунт|Отключить аккаунт
+Disconnect Calendly? New booking links will be unavailable.|Відключити Calendly? Нові посилання для запису будуть недоступні.|Отключить Calendly? Новые ссылки для записи будут недоступны.
+Account disconnected.|Акаунт відключено.|Аккаунт отключён.
+Disconnect this account? Campaigns using it will stop sending.|Відключити акаунт? Кампанії з ним припинять надсилання.|Отключить аккаунт? Кампании с ним прекратят отправку.
+Could not connect account.|Не вдалося підключити акаунт.|Не удалось подключить аккаунт.
+Could not disconnect account.|Не вдалося відключити акаунт.|Не удалось отключить аккаунт.
+Allow popups to connect an account.|Дозвольте спливні вікна для підключення акаунта.|Разрешите всплывающие окна для подключения аккаунта.
+Account connection requires provider application settings on the server.|Для підключення налаштуйте застосунок провайдера на сервері.|Для подключения настройте приложение провайдера на сервере.
+LinkedIn account|Акаунт LinkedIn|Аккаунт LinkedIn
+Calendly account|Акаунт Calendly|Аккаунт Calendly
+Select account|Виберіть акаунт|Выберите аккаунт
+NeedsReconnect|Потрібне перепідключення|Нужно переподключение
+WebhookError|Помилка вебхука|Ошибка вебхука
+Using the connected Calendly booking page|Використовується сторінка підключеного Calendly|Используется страница подключённого Calendly
 Overview|Огляд|Обзор
 Campaigns|Кампанії|Кампании
 Candidates|Кандидати|Кандидаты
@@ -64,6 +106,19 @@ Approve invitation|Підтвердити запрошення|Подтверд�
 Approve first contact|Підтвердити перший контакт|Подтвердить первый контакт
 Approve|Підтвердити|Подтвердить
 Connections|Контакти|Контакты
+Interview link sent|Посилання на співбесіду надіслано|Ссылка на интервью отправлена
+Interview booked|Співбесіду заброньовано|Интервью забронировано
+The booking link was sent. Waiting for the candidate to choose a time.|Посилання надіслано. Очікуємо вибору часу кандидатом.|Ссылка отправлена. Ожидаем выбора времени кандидатом.
+The candidate booked an interview.|Кандидат записався на співбесіду.|Кандидат записался на интервью.
+LinkedIn restriction was reported. The next check is now allowed.|LinkedIn повідомив про обмеження. Наступну перевірку вже дозволено.|LinkedIn сообщил об ограничении. Следующая проверка уже разрешена.
+LinkedIn temporarily blocks connection requests.|LinkedIn тимчасово блокує запити в контакти.|LinkedIn временно блокирует заявки в контакты.
+LinkedIn temporarily blocks outgoing messages.|LinkedIn тимчасово блокує вихідні повідомлення.|LinkedIn временно блокирует исходящие сообщения.
+LinkedIn account is disconnected or needs attention.|Обліковий запис LinkedIn відключено або потребує уваги.|Аккаунт LinkedIn отключён или требует внимания.
+LinkedIn temporarily limits API requests.|LinkedIn тимчасово обмежує API-запити.|LinkedIn временно ограничивает API-запросы.
+Next allowed check|Наступна дозволена перевірка|Следующая разрешённая проверка
+The provider may keep the restriction longer.|Провайдер може зберігати обмеження довше.|Провайдер может сохранять ограничение дольше.
+Reconnect or check the account in Unipile. Automatic sending is paused.|Перепідключіть або перевірте обліковий запис в Unipile. Автоматичне надсилання призупинено.|Переподключите или проверьте аккаунт в Unipile. Автоматическая отправка приостановлена.
+Refresh account status|Оновити стан облікового запису|Обновить состояние аккаунта
 {{campaign}}: no new candidates found.|{{campaign}}: нових кандидатів не знайдено.|{{campaign}}: новых кандидатов не найдено.
 {{campaign}}: found {{count}} candidates. Suitable profiles will be approved automatically.|{{campaign}}: знайдено {{count}} кандидатів. Відповідні профілі буде підтверджено автоматично.|{{campaign}}: найдено {{count}} кандидатов. Подходящие профили будут одобрены автоматически.
 {{campaign}}: found {{count}} candidates. Review and approve suitable profiles.|{{campaign}}: знайдено {{count}} кандидатів. Перегляньте й підтвердьте відповідні профілі.|{{campaign}}: найдено {{count}} кандидатов. Просмотрите и одобрите подходящие профили.
@@ -243,6 +298,7 @@ Pending|Очікує|Ожидает
 Approved|Підтверджено|Подтверждено
 Excluded|Виключений|Исключён
 Automatic|Автоматично|Автоматически
+Auto-approved|Автоматично підтверджено|Одобрен автоматически
 Sent|Надіслано|Отправлено
 Received|Отримано|Получено
 Sending|Надсилається|Отправляется

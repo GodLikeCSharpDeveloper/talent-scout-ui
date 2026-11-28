@@ -6,15 +6,16 @@ export const linkedInStatusOrder: LinkedInOutreachStatus[] = [
   'Pending',
   'Connected',
   'Conversation',
+  'InterviewLinkSent',
+  'InterviewBooked',
   'Withdrawn',
   'Declined',
   'Inactive',
   'Failed',
 ];
-
-// Fallback for demo data and cached rows from an older API version.
 export function linkedInStatus(e: Enrollment): LinkedInOutreachStatus {
   if (e.linkedInStatus) return e.linkedInStatus;
+  if (e.status === 'InterviewBooked') return 'InterviewBooked';
   if (
     e.synchronizationError ||
     (!['Connected', 'Withdrawn', 'Declined', 'Inactive'].includes(e.connectionState ?? '') &&
@@ -28,6 +29,7 @@ export function linkedInStatus(e: Enrollment): LinkedInOutreachStatus {
   )
     return e.connectionState;
   if (e.connectionRequestDelivery === 'Sending') return 'Sending';
+  if (e.hasSentInvitation) return 'InterviewLinkSent';
   if (e.hasSentInitialMessage) return 'Conversation';
   if (e.connectionState === 'Connected') return 'Connected';
   if (e.connectionState === 'Pending' || e.connectionRequestDelivery === 'Sent') return 'Pending';

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -48,7 +47,17 @@ it('selects a LinkedIn location ID and submits a prefilled campaign edit with PU
     ok: true,
     data: request.path.startsWith('/api/integrations/linkedin/locations')
       ? [{ id: 'kyiv-id', name: 'Kyiv, Ukraine' }]
-      : campaign,
+      : request.path === '/api/connections'
+        ? {
+            linkedInAvailable: true,
+            calendlyAvailable: true,
+            connections: [
+              { id: 'sender-1', provider: 'LinkedIn', name: 'First sender', status: 'Connected' },
+              { id: 'sender-2', provider: 'LinkedIn', name: 'Second sender', status: 'Connected' },
+              { id: 'calendar-1', provider: 'Calendly', name: 'Calendar', status: 'Connected' },
+            ],
+          }
+        : campaign,
   }));
   client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -66,6 +75,11 @@ it('selects a LinkedIn location ID and submits a prefilled campaign edit with PU
     </QueryClientProvider>,
   );
   const location = screen.getByRole('combobox', { name: 'Location' });
+  await screen.findByRole('option', { name: 'Second sender' });
+  await userEvent.selectOptions(
+    screen.getByRole('combobox', { name: 'LinkedIn account' }),
+    'sender-2',
+  );
   expect((screen.getByRole('spinbutton') as HTMLInputElement).value).toBe('40');
   await userEvent.clear(location);
   await userEvent.type(location, 'Kyiv');
@@ -82,5 +96,13 @@ it('selects a LinkedIn location ID and submits a prefilled campaign edit with PU
     locationId: 'kyiv-id',
     minimumFitScore: 0.4,
     systemPrompt: 'Be concise',
+    linkedInConnectionId: 'sender-2',
+    calendlyConnectionId: 'calendar-1',
   });
+  expect(
+    api.runtime.sendMessage.mock.calls.some(
+      ([m]) =>
+        m.request.path.includes('locations?') && m.request.path.includes('connectionId=sender-2'),
+    ),
+  ).toBe(true);
 });

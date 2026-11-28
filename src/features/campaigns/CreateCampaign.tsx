@@ -1,8 +1,8 @@
 import { t } from '../../i18n';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useCommand } from '../../api/hooks';
+import { useCommand, useConnections } from '../../api/hooks';
 import { Button, Modal, Toggle } from '../../components/ui';
 import type { Campaign } from '../../domain/types';
 import { LocationPicker } from './LocationPicker';
@@ -15,6 +15,25 @@ export function CreateCampaignModal({
 }) {
   const command = useCommand<Campaign>(campaign ? t('Campaign saved') : t('Campaign created'));
   const navigate = useNavigate();
+  const connections = useConnections();
+  const [linkedInConnectionId, setLinkedInConnectionId] = useState(
+    campaign?.linkedInConnectionId ?? '',
+  );
+  const [calendlyConnectionId, setCalendlyConnectionId] = useState(
+    campaign?.calendlyConnectionId ?? '',
+  );
+  useEffect(() => {
+    for (const provider of ['LinkedIn', 'Calendly'] as const) {
+      const rows =
+        connections.data?.connections.filter(
+          (c) => c.provider === provider && c.status === 'Connected',
+        ) ?? [];
+      if (rows.length === 1) {
+        if (provider === 'LinkedIn') setLinkedInConnectionId((current) => current || rows[0].id);
+        else setCalendlyConnectionId((current) => current || rows[0].id);
+      }
+    }
+  }, [connections.data]);
   const [autoCandidates, setAutoCandidates] = useState(campaign?.autoApproveCandidates ?? false);
   const [autoInvitations, setAutoInvitations] = useState(
     campaign?.autoApproveInterviewInvitations ?? false,
@@ -29,6 +48,8 @@ export function CreateCampaignModal({
         body: {
           ...data,
           locationId: data.locationId || null,
+          linkedInConnectionId: data.linkedInConnectionId || null,
+          calendlyConnectionId: data.calendlyConnectionId || null,
           minimumFitScore: Number(data.minimumFitScore) / 100,
           autoApproveCandidates: autoCandidates,
           autoApproveInterviewInvitations: autoInvitations,
@@ -51,6 +72,30 @@ export function CreateCampaignModal({
     >
       <form onSubmit={submit} className="form-stack">
         <div className="form-grid">
+          {(['LinkedIn', 'Calendly'] as const).map((provider) => (
+            <label key={provider}>
+              {t(provider === 'LinkedIn' ? 'LinkedIn account' : 'Calendly account')}
+              <select
+                name={provider === 'LinkedIn' ? 'linkedInConnectionId' : 'calendlyConnectionId'}
+                value={provider === 'LinkedIn' ? linkedInConnectionId : calendlyConnectionId}
+                onChange={(e) =>
+                  provider === 'LinkedIn'
+                    ? setLinkedInConnectionId(e.target.value)
+                    : setCalendlyConnectionId(e.target.value)
+                }
+              >
+                <option value="">{t('Select account')}</option>
+                {(connections.data?.connections ?? [])
+                  .filter((c) => c.provider === provider)
+                  .map((c) => (
+                    <option key={c.id} value={c.id} disabled={c.status !== 'Connected'}>
+                      {c.name}
+                      {c.status !== 'Connected' ? ` (${t(c.status)})` : ''}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ))}
           <label className="span-2">
             {t('Campaign name') + ' '}
             <input
@@ -72,7 +117,11 @@ export function CreateCampaignModal({
               placeholder="Senior .NET Developer"
             />
           </label>
-          <LocationPicker initialName={campaign?.location} initialId={campaign?.locationId} />
+          <LocationPicker
+            initialName={campaign?.location}
+            initialId={campaign?.locationId}
+            connectionId={linkedInConnectionId}
+          />
           <label className="span-2">
             {t('Job details') + ' '}
             <textarea

@@ -1,3 +1,5 @@
+import { ConnectLinkedInPage, SignInPage } from '../features/settings/Authentication';
+import { useSignedInAccount } from '../api/hooks';
 import { t } from '../i18n';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
@@ -18,6 +20,7 @@ import { CampaignsPage, CampaignPage } from '../features/campaigns/Campaigns';
 import { CandidatesPage } from '../features/candidates/Candidates';
 import { InterviewsPage } from '../features/interviews/Interviews';
 import { SettingsPage } from '../features/settings/Settings';
+import { AccountRestrictionBanner } from '../features/settings/AccountRestrictionBanner';
 import { Toast } from '../components/Toast';
 const links = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -32,6 +35,9 @@ export function App() {
   const section = [...links, { to: '/settings', label: t('Settings') }].find((l) =>
     l.to === '/' ? location.pathname === '/' : location.pathname.startsWith(l.to),
   );
+  const account = useSignedInAccount();
+  if (settings.mode === 'live' && !settings.sessionToken) return <SignInPage />;
+  if (settings.mode === 'live' && account.data?.linkedInConnected === false) return <ConnectLinkedInPage />;
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -45,7 +51,7 @@ export function App() {
           <span className="workspace-icon">T</span>
           <div>
             <strong>{t('Workspace') + ' '}</strong>
-            <small>{t('Recruiter workspace') + ' '}</small>
+            <small>{settings.user?.name ?? t('Recruiter workspace')}</small>
           </div>
           <span className="workspace-dot" />
         </div>
@@ -80,7 +86,7 @@ export function App() {
           <div className="topbar-right">
             <LiveStatus />
             <span className="topbar-divider" />
-            <span className="mini-avatar">T</span>
+            <NavLink to="/settings" className="mini-avatar" aria-label={t('Account settings')}>{settings.user?.name?.slice(0, 1) ?? 'T'}</NavLink>
           </div>
         </header>
         {settings.mode === 'demo' && (
@@ -94,6 +100,7 @@ export function App() {
           </div>
         )}
         <main>
+          <AccountRestrictionBanner />
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/campaigns" element={<CampaignsPage />} />

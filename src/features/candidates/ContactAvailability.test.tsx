@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -44,7 +43,6 @@ it.each([
   );
   expect(await screen.findAllByRole('img', { name: new RegExp(text) })).toHaveLength(2);
   expect(screen.queryByText(new RegExp(text))).toBeNull();
-  // Two consumers share one check; automatic checking never sends an invitation or message.
   expect(api.runtime.sendMessage).toHaveBeenCalledTimes(1);
   expect(api.runtime.sendMessage).toHaveBeenCalledWith(
     expect.objectContaining({

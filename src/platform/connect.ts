@@ -14,7 +14,6 @@ export function connectToServer(baseUrl: string, apiKey: string): Promise<Settin
     );
   if (next.apiKey.length < 32)
     throw new Error('Enter your TalentScout API key (at least 32 characters).');
-  // Request permissions synchronously in the user's click/submit gesture.
   const permission = chrome.permissions.request({ origins: [`${next.baseUrl}/*`] });
   return permission.then(async (granted) => {
     if (!granted)

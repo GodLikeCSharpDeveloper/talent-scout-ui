@@ -2,6 +2,8 @@ import type { ApiReply, ApiRequest } from '../domain/types';
 import { readSettings } from './settings';
 import { executeRequest } from './transport';
 
+void chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' });
+
 chrome.action.onClicked.addListener(async () => {
   const url = chrome.runtime.getURL('index.html');
   const tabs = await chrome.tabs.query({});

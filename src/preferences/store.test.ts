@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initializePreferences, resolveTheme, setPreferences } from './store';
 import { i18n, t, currentLocale } from '../i18n';

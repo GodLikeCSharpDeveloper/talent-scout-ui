@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -204,4 +203,24 @@ it('resends our withdrawn invitation only after an explicit click', async () => 
     expect.stringContaining('/api/enrollments/withdrawn/linkedin/retry'),
     expect.objectContaining({ method: 'POST', body: JSON.stringify({ confirmNotSent: false }) }),
   ]);
+});
+
+it('shows the sent interview link separately from a confirmed booking and displays the booked time', () => {
+  setup(
+    <>
+      <LinkedInStatusCell enrollment={{ id: 'link', hasSentInvitation: true } as Enrollment} />
+      <LinkedInStatusCell
+        enrollment={
+          {
+            id: 'booked',
+            status: 'InterviewBooked',
+            interviewStartsAt: '2026-12-01T10:00:00Z',
+          } as Enrollment
+        }
+      />
+    </>,
+  );
+  expect(screen.getByText('Interview link sent')).toBeTruthy();
+  expect(screen.getByText('Interview booked')).toBeTruthy();
+  expect(screen.getByText(/1 Dec/)).toBeTruthy();
 });

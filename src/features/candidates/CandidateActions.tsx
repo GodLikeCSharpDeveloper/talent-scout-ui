@@ -51,7 +51,8 @@ export function CandidateActions({
         e.status === 'Found' &&
           e.approvalStatus !== 'Excluded' &&
           action('Screen profile', `${enrollmentPath}/screen-profile`),
-        contactEligible(e) &&
+        !c.autoApproveCandidates &&
+          contactEligible(e) &&
           (!e.outreachStartedAt || e.approvalStatus !== 'Approved') &&
           action('Approve outreach', `${campaignPath}/outreach/start`, selection, 'success'),
         e.status === 'Screened' &&

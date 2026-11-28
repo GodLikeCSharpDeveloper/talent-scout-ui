@@ -54,7 +54,7 @@ export async function initializePreferences() {
     try {
       saved = JSON.parse(localStorage.getItem('talentscout.preferences') ?? 'null');
     } catch {
-      /* defaults */
+
     }
     await apply(saved ?? undefined);
     window.addEventListener('storage', (event) => {
@@ -62,7 +62,7 @@ export async function initializePreferences() {
         try {
           void apply(JSON.parse(event.newValue ?? 'null') ?? undefined);
         } catch {
-          /* ignore invalid settings */
+
         }
       }
     });

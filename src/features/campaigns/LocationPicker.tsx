@@ -9,9 +9,11 @@ export interface LocationChoice {
 export function LocationPicker({
   initialName = '',
   initialId = null,
+  connectionId = '',
 }: {
   initialName?: string;
   initialId?: string | null;
+  connectionId?: string;
 }) {
   const { api } = useApp();
   const id = useId();
@@ -25,12 +27,12 @@ export function LocationPicker({
     return () => clearTimeout(timer);
   }, [value]);
   const query = useQuery({
-    queryKey: ['locations', debounced],
+    queryKey: ['locations', debounced, connectionId],
     enabled: open && debounced.length >= 2 && !selectedId,
     staleTime: 86_400_000,
     queryFn: () =>
       api<LocationChoice[]>(
-        `/api/integrations/linkedin/locations?query=${encodeURIComponent(debounced)}`,
+        `/api/integrations/linkedin/locations?query=${encodeURIComponent(debounced)}${connectionId ? `&connectionId=${encodeURIComponent(connectionId)}` : ''}`,
       ),
   });
   const choices = debounced === value.trim() ? (query.data ?? []) : [];

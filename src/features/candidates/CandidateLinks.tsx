@@ -9,9 +9,11 @@ import {
   LoaderCircle,
   Circle,
   Users,
+  CalendarCheck,
+  CalendarClock,
 } from 'lucide-react';
 import type { Enrollment, LinkedInOutreachStatus } from '../../domain/types';
-import { safeProfileUrl } from '../../domain/pipeline';
+import { safeProfileUrl, formatDate } from '../../domain/pipeline';
 import { linkedInStatus } from '../../domain/linkedinStatus';
 import { Tooltip } from '../../components/Tooltip';
 import { t } from '../../i18n';
@@ -71,6 +73,18 @@ const states: Record<
     tone: 'info',
     Icon: MessageSquare,
   },
+  InterviewLinkSent: {
+    label: 'Interview link sent',
+    hint: 'The booking link was sent. Waiting for the candidate to choose a time.',
+    tone: 'info',
+    Icon: CalendarClock,
+  },
+  InterviewBooked: {
+    label: 'Interview booked',
+    hint: 'The candidate booked an interview.',
+    tone: 'success',
+    Icon: CalendarCheck,
+  },
   Withdrawn: {
     label: 'Withdrawn',
     hint: 'We withdrew this request. Only manual resend is allowed.',
@@ -102,7 +116,13 @@ export function LinkedInStatusCell({ enrollment: e }: { enrollment: Enrollment }
   const { Icon, label, hint, tone } = states[status];
   return (
     <span className="linkedin-status-cell">
-      <Tooltip content={e.synchronizationError || t(hint)}>
+      <Tooltip
+        content={
+          status === 'InterviewBooked' && e.interviewStartsAt
+            ? `${t(hint)} ${formatDate(e.interviewStartsAt, true)}`
+            : e.synchronizationError || t(hint)
+        }
+      >
         <span
           className={`candidate-icon connection-status tone-${tone}`}
           role="img"
@@ -112,6 +132,9 @@ export function LinkedInStatusCell({ enrollment: e }: { enrollment: Enrollment }
           {t(label)}
         </span>
       </Tooltip>
+      {status === 'InterviewBooked' && e.interviewStartsAt && (
+        <small className="booked-time">{formatDate(e.interviewStartsAt, true)}</small>
+      )}
       {status === 'Failed' && <FailedAttempt enrollment={e} />}
       {status === 'Withdrawn' && <ResendConnectionButton id={e.id} />}
       <SynchronizeButton id={e.id} lastSynchronizedAt={e.lastSynchronizedAt} />

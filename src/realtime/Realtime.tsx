@@ -32,7 +32,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       setStatus('demo');
       return;
     }
-    if (!settings.apiKey) {
+    if (!settings.sessionToken && !settings.apiKey) {
       setStatus('key-required');
       return;
     }
@@ -46,8 +46,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         invalidate = undefined;
         if (!disposed)
           void (async () => {
-            // Discard an in-flight page snapshot before requesting its new sorted contents.
-            // Invalidating alone can reuse the initial pending request and miss a push update.
             await client.cancelQueries({ queryKey: ['candidate-page'] }, { silent: true });
             if (!disposed)
               await client.invalidateQueries({
@@ -147,7 +145,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         retry = setTimeout(start, 5000);
       }
     });
-    // Snapshot reconciliation is retained when push is unavailable.
     const fallback = setInterval(() => {
       if (!online) refresh();
     }, 30_000);
@@ -159,7 +156,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       clearTimeout(invalidate);
       void connection.stop().catch(() => {});
     };
-  }, [settings.mode, settings.baseUrl, settings.apiKey, client, notify]);
+  }, [settings.mode, settings.baseUrl, settings.apiKey, settings.sessionToken, client, notify]);
   return <Context.Provider value={{ status, operations }}>{children}</Context.Provider>;
 }
 export function LiveStatus() {
@@ -170,7 +167,7 @@ export function LiveStatus() {
     connected: 'Live',
     reconnecting: 'Reconnecting…',
     offline: 'Server disconnected',
-    'key-required': 'API key required',
+    'key-required': 'Sign in required',
   };
   return (
     <div className="realtime-status" aria-live="polite">

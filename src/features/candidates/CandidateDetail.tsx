@@ -7,6 +7,7 @@ import {
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  CalendarCheck,
 } from 'lucide-react';
 import {
   useCommand,
@@ -138,6 +139,12 @@ export function CandidateDetail({
             </div>
           </div>
           <CandidateActions enrollment={e} campaign={campaign} />
+          {e.status === 'InterviewBooked' && e.interviewStartsAt && (
+            <div className="inline-note">
+              <CalendarCheck size={17} />
+              {t('Interview booked')}: {formatDate(e.interviewStartsAt, true)}
+            </div>
+          )}
           {e.status === 'NeedsReview' && campaign.status !== 'Stopped' && (
             <form
               className="review-form"

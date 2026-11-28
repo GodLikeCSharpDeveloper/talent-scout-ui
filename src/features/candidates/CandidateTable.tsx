@@ -340,7 +340,8 @@ export function CandidateTable({ campaign }: { campaign: Campaign }) {
                     <td>
                       <div className="first-contact-actions">
                         <Badge status={e.hasSentInitialMessage ? 'Started' : e.approvalStatus} />
-                        {contactEligible(e) &&
+                        {!campaign.autoApproveCandidates &&
+                          contactEligible(e) &&
                           (!e.outreachStartedAt || e.approvalStatus !== 'Approved') && (
                             <Button
                               className="approve-contact"

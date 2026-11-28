@@ -1,0 +1,98 @@
+import { useState, type FormEvent } from 'react';
+import { Linkedin, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { useApp } from '../../app/context';
+import { signInToServer, connectOutreachAfterSignIn } from '../../platform/authentication';
+import { Button, PageHeading } from '../../components/ui';
+import { AppearanceSettings } from './Appearance';
+import { Toast } from '../../components/Toast';
+import { t } from '../../i18n';
+
+export function AuthenticationPanel() {
+  const { settings, saveSettings, api, notify } = useApp();
+  const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const cache = useQueryClient();
+  const navigate = useNavigate();
+  async function signIn(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+    try {
+      const pending = signInToServer(baseUrl);
+      setBusy(true);
+      const signedIn = await pending;
+      await saveSettings(signedIn);
+      navigate('/settings');
+      notify('Signed in to TalentScout.');
+      try { await connectOutreachAfterSignIn(signedIn); await cache.invalidateQueries(); }
+      catch (e) { notify(e instanceof Error ? e.message : 'Signed in. Connect LinkedIn in settings to enable outreach.', 'error'); }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Sign-in was not completed.'); }
+    finally { setBusy(false); }
+  }
+  async function signOut() {
+    setBusy(true);
+    try { await api('/api/auth/logout', 'POST', {}); }
+    catch { notify('Signed out on this device. Server logout could not be confirmed.', 'error'); }
+    finally {
+      await saveSettings({ ...settings, apiKey: '', sessionToken: undefined, user: undefined, mode: 'live' });
+      setBusy(false);
+    }
+  }
+  return <section className="panel settings-panel authentication-panel">
+    <div className="section-title"><Linkedin size={21}/><h2>{t('TalentScout account')}</h2></div>
+    {settings.sessionToken && settings.user ? <div className="form-stack">
+      <strong>{settings.user.name}</strong>
+      {settings.user.email && <span className="field-hint">{settings.user.email}</span>}
+      <span className="field-hint">{settings.baseUrl}</span>
+      <Button variant="secondary" disabled={busy} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
+    </div> : <form className="form-stack" onSubmit={signIn}>
+      <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>
+      <Button type="submit" variant="info" disabled={busy}><Linkedin size={18}/>{t(busy ? 'Signing in…' : 'Sign in with LinkedIn')}</Button>
+      <p className="field-hint">{t('After sign-in, connect LinkedIn for outreach. Each account has its own workspace.')}</p>
+    </form>}
+    {error && <p role="alert" className="field-error">{t(error)}</p>}
+  </section>;
+}
+export function ConnectLinkedInPage() {
+  const { settings, saveSettings, api, notify } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const cache = useQueryClient();
+  async function connect() {
+    setError('');
+    setBusy(true);
+    try {
+      await connectOutreachAfterSignIn(settings);
+      await cache.invalidateQueries();
+      notify('LinkedIn connected.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not connect account.'); }
+    finally { setBusy(false); }
+  }
+  async function signOut() {
+    setBusy(true);
+    try { await api('/api/auth/logout', 'POST', {}); } catch {  }
+    finally {
+      await saveSettings({ ...settings, apiKey: '', sessionToken: undefined, user: undefined, mode: 'live' });
+      setBusy(false);
+    }
+  }
+  return <div className="signin-page"><PageHeading title="TalentScout"/>
+    <section className="panel settings-panel authentication-panel">
+      <div className="section-title"><Linkedin size={21}/><h2>{t('Connect LinkedIn to continue')}</h2></div>
+      <div className="form-stack">
+        {settings.user && <strong>{settings.user.name}</strong>}
+        <p className="field-hint">{t('TalentScout sends messages from your LinkedIn account through Unipile. Connect it to open your workspace.')}</p>
+        <Button variant="info" disabled={busy} onClick={() => void connect()}><Linkedin size={18}/>{t(busy ? 'Connecting…' : 'Connect LinkedIn')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
+      </div>
+      {error && <p role="alert" className="field-error">{t(error)}</p>}
+    </section>
+    <Toast/>
+  </div>;
+}
+
+export function SignInPage() {
+  return <div className="signin-page"><PageHeading title="TalentScout"/><AuthenticationPanel/><AppearanceSettings/><Toast/></div>;
+}

@@ -1,6 +1,6 @@
 import type { Settings } from '../domain/types';
 export const isExtension = () => typeof chrome !== 'undefined' && !!chrome.runtime?.id;
-const defaults: Settings = { baseUrl: 'http://localhost:5262', apiKey: '', mode: 'demo' };
+const defaults: Settings = { baseUrl: 'http://localhost:5262', apiKey: '', mode: 'live' };
 export function normalizeBaseUrl(value: string): string {
   let url: URL;
   try {
@@ -24,15 +24,17 @@ export function normalizeBaseUrl(value: string): string {
 export async function readSettings(): Promise<Settings> {
   if (isExtension()) {
     const [local, session] = await Promise.all([
-      chrome.storage.local.get('connection'),
+      chrome.storage.local.get(['connection', 'authentication']),
       chrome.storage.session.get(['connection', 'apiKey']),
     ]);
     const connection = local.connection as Partial<Omit<Settings, 'apiKey'>> | undefined;
+    const authentication = local.authentication as Pick<Settings, 'baseUrl' | 'sessionToken' | 'user'> | undefined;
     return {
       ...defaults,
       ...connection,
       apiKey: typeof session.apiKey === 'string' ? session.apiKey : '',
       ...(session.connection as Settings | undefined),
+      ...(authentication?.baseUrl === connection?.baseUrl ? { sessionToken: authentication?.sessionToken, user: authentication?.user } : {}),
     };
   }
   try {
@@ -46,9 +48,15 @@ export async function readSettings(): Promise<Settings> {
   }
 }
 export async function writeSettings(settings: Settings): Promise<void> {
-  const { apiKey, ...connection } = settings;
+  const { apiKey, sessionToken, user, ...connection } = settings;
   if (isExtension()) {
-    // One session value prevents another tab from observing mismatched server/key.
+    if (sessionToken) {
+      await chrome.storage.local.set({ connection, authentication: { baseUrl: settings.baseUrl, sessionToken, user } });
+      await chrome.storage.session.remove('connection');
+      await chrome.storage.session.remove('apiKey');
+      return;
+    }
+    await chrome.storage.local.remove('authentication');
     await chrome.storage.local.set({ connection });
     await chrome.storage.session.set({ connection: settings });
     await chrome.storage.session.remove('apiKey');

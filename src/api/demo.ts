@@ -163,6 +163,8 @@ export async function demoRequest(request: ApiRequest): Promise<unknown> {
   const url = new URL(request.path, 'https://demo.local');
   const path = url.pathname;
   const method = request.method ?? 'GET';
+  if (path === '/api/connections')
+    return { linkedInAvailable: false, calendlyAvailable: false, connections: [] };
   if (path === '/api/integrations/linkedin/locations') {
     const query = (url.searchParams.get('query') ?? '').toLowerCase();
     return [

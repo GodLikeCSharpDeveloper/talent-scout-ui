@@ -22,6 +22,8 @@ export interface Campaign {
   locationId?: string | null;
   recruiter: string;
   interviewUrl: string;
+  linkedInConnectionId?: string | null;
+  calendlyConnectionId?: string | null;
   minimumFitScore: number;
   autoApproveCandidates: boolean;
   autoApproveInterviewInvitations: boolean;
@@ -35,11 +37,15 @@ export type LinkedInOutreachStatus =
   | 'Pending'
   | 'Connected'
   | 'Conversation'
+  | 'InterviewLinkSent'
+  | 'InterviewBooked'
   | 'Withdrawn'
   | 'Declined'
   | 'Inactive'
   | 'Failed';
 export interface Enrollment {
+  interviewStartsAt?: string | null;
+  interviewEndsAt?: string | null;
   linkedInStatus?: LinkedInOutreachStatus;
   id: string;
   candidateId: string;
@@ -137,12 +143,42 @@ export interface SearchBatch {
   createdAt: string;
 }
 export interface Integration {
+  accountRestriction?: {
+    scope: 'Invitations' | 'Messages' | 'Requests' | 'Account';
+    code: string;
+    reason: string;
+    retryAt: string | null;
+  } | null;
   configured: boolean;
   provider: string;
   accountId: string | null;
   webhookUrlConfigured: boolean;
 }
+export interface IntegrationConnection {
+  id: string;
+  provider: 'LinkedIn' | 'Calendly';
+  externalId: string;
+  name: string;
+  status: 'Connected' | 'Disconnected' | 'NeedsReconnect' | 'WebhookError';
+  schedulingUrl?: string | null;
+  lastError?: string | null;
+  restriction?: Integration['accountRestriction'];
+}
+export interface Connections {
+  linkedInAvailable: boolean;
+  calendlyAvailable: boolean;
+  connections: IntegrationConnection[];
+}
+export interface SignedInAccount {
+  id: string;
+  name: string;
+  email?: string | null;
+  linkedInConnected?: boolean;
+  linkedInConnectionRequired?: boolean;
+}
 export interface Settings {
+  sessionToken?: string;
+  user?: { id: string; name: string; email?: string | null };
   baseUrl: string;
   apiKey: string;
   mode: 'demo' | 'live';

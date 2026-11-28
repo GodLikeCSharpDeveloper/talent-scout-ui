@@ -2401,7 +2401,7 @@ textarea {
   cursor: help;
 }
 
-/* Functional layout, readable controls and explicit action states. */
+
 .bulk-help {
   flex-basis: 100%;
   margin: 0 0 4px;
@@ -2742,6 +2742,36 @@ th[aria-sort='descending'] .sort-header {
   gap: 4px;
   white-space: nowrap;
 }
+.booked-time {
+  color: var(--success);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.account-restriction {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 24px;
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border-default));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warning) 7%, var(--surface-panel));
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.account-restriction > svg {
+  flex-shrink: 0;
+  color: var(--warning);
+}
+.account-restriction > .icon-button {
+  margin-left: auto;
+}
+.account-restriction p,
+.account-restriction small {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
 .approve-contact {
   margin-left: 8px;
   padding: 5px 9px;
@@ -2814,7 +2844,10 @@ th[aria-sort='descending'] .sort-header {
   background: var(--warning-surface);
   color: var(--warning);
 }
-.status-Automatic,
+.status-Automatic {
+  background: var(--success-surface);
+  color: var(--success);
+}
 .status-Received {
   background: var(--info-surface);
   color: var(--info);
@@ -2824,3 +2857,32 @@ th[aria-sort='descending'] .sort-header {
   background: var(--danger-surface);
   color: var(--danger);
 }
+
+.connected-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+.connected-account-info {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.connected-account-info small {
+  overflow-wrap: anywhere;
+}
+.connected-account-actions {
+  display: flex;
+  gap: 4px;
+}
+.connections-panel .settings-submit {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.signin-page { max-width: 860px; margin: 0 auto; padding: 48px 24px; }
+.authentication-panel .section-title { margin-bottom: 22px; }
+.authentication-panel .button { align-self: flex-start; }

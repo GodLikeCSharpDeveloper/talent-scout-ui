@@ -343,7 +343,7 @@ export function CampaignPage() {
           <h3>{t('Search query') + ' '}</h3>
           <p>{c.searchQuery}</p>
           <h3>{t('Interview link') + ' '}</h3>
-          <p>{c.interviewUrl || t("Using the server's default interview link")}</p>
+          <p>{c.interviewUrl || t('Using the connected Calendly booking page')}</p>
         </div>
       )}
       {editCampaign && <CreateCampaignModal campaign={c} onClose={() => setEditCampaign(false)} />}

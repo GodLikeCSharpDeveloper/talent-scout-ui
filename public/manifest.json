@@ -4,7 +4,7 @@
   "name": "TalentScout — Recruiting workspace",
   "version": "0.2.0",
   "description": "Manage recruiting campaigns, candidate screening, conversations and interviews.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "identity"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {

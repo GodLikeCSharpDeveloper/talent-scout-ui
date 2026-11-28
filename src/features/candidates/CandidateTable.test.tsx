@@ -1,5 +1,4 @@
 import { candidatePageDefaults, candidatePageKey } from '../../api/candidatePage';
-// @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -215,6 +214,66 @@ it('approves the clicked row only and puts the profile link after first contact'
   expect(
     screen.getByRole('button', { name: 'Approve first contact for Second Person' }),
   ).toBeTruthy();
+  cleanup();
+  client.clear();
+});
+
+it('shows automatic approval without requesting another manual approval', async () => {
+  await i18n.changeLanguage('en');
+  const { api } = fakeChrome();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  const row = {
+    id: 'automatic',
+    candidateId: 'p1',
+    name: 'Automatic Person',
+    status: 'Screened',
+    fitScore: 0.95,
+    hasSentInitialMessage: false,
+    hasSentInvitation: false,
+    approvalStatus: 'Automatic',
+    invitationApprovalStatus: 'Pending',
+    outreachStartedAt: '2026-11-28T16:05:00Z',
+    connectionState: 'ActionRequired',
+    connectionRequestDelivery: 'Unknown',
+  } as Enrollment;
+  const page = {
+    items: [row, { ...row, id: 'waiting', name: 'Waiting Person', approvalStatus: 'Pending' }],
+    total: 2,
+    page: 1,
+    pageSize: 8,
+  };
+  client.setQueryData(candidatePageKey('c1', candidatePageDefaults), page);
+  api.runtime.sendMessage.mockResolvedValue({ ok: true, data: page });
+  render(
+    <QueryClientProvider client={client}>
+      <AppProvider
+        initial={{ mode: 'live', baseUrl: 'http://localhost:5262', apiKey: 'a'.repeat(32) }}
+      >
+        <CandidateTable
+          campaign={
+            {
+              id: 'c1',
+              jobTitle: 'Developer',
+              status: 'Draft',
+              autoApproveCandidates: true,
+            } as Campaign
+          }
+        />
+      </AppProvider>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText('Auto-approved')).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: 'Approve first contact for Automatic Person' }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Approve first contact for Waiting Person' }),
+  ).toBeNull();
+  expect(
+    api.runtime.sendMessage.mock.calls.some(([message]) => message.request.method === 'POST'),
+  ).toBe(false);
   cleanup();
   client.clear();
 });

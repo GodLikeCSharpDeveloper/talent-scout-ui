@@ -25,8 +25,6 @@ export function createApi(settings: Settings) {
       );
     let reply: ApiReply;
     try {
-      // Long AI/search calls live in the extension tab, avoiding service-worker
-      // fetch lifetime limits. Both paths use the same constrained transport.
       reply =
         method === 'POST' &&
         /\/(sync|retry|search|screen-profile|rescreen-profile|send-introduction|analyze-reply|send-interview-invitation)$/.test(
@@ -42,7 +40,11 @@ export function createApi(settings: Settings) {
         'Связь с расширением прервана. Результат операции неизвестен — обновите данные перед повтором. При обновлении расширения перезагрузите вкладку кабинета.',
       );
     }
-    if (!reply?.ok) throw new ApiError(reply?.error ?? 'Нет ответа от расширения.', reply?.status);
+    if (!reply?.ok) {
+      if (reply?.status === 401 && settings.sessionToken) window.dispatchEvent(new Event('talentscout:session-expired'));
+      if (reply?.status === 403 && settings.sessionToken) window.dispatchEvent(new Event('talentscout:linkedin-required'));
+      throw new ApiError(reply?.error ?? 'Нет ответа от расширения.', reply?.status);
+    }
     return reply.data as T;
   };
 }

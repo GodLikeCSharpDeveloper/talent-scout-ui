@@ -1,5 +1,4 @@
-/* Theme contract: components use roles, never palette values or theme selectors.
-   Change base colors here to recolor the whole workspace. */
+
 :root {
   color-scheme: light;
   --surface-page: #f6f8f6;
@@ -30,7 +29,7 @@
   --shadow-color: #0000000d;
   --backdrop: #10181070;
 
-  /* Shared derivations apply to both themes. */
+
   --surface-hover: color-mix(in srgb, var(--text-primary) 5%, var(--surface-panel));
   --accent-surface: color-mix(in srgb, var(--accent) 12%, var(--surface-panel));
   --selection-background: color-mix(in srgb, var(--accent) 25%, var(--surface-panel));
@@ -73,7 +72,7 @@
   --warning-action: #75571f;
   --info: #9bc1ef;
   --extra: #c4afe9;
-  /* Panels stay neutral; text and icons carry status meaning. */
+
   --status-tint: 0%;
   --shadow-color: #00000040;
   --backdrop: #00000099;

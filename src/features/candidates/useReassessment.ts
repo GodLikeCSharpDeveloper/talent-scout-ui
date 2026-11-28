@@ -41,7 +41,6 @@ export function useReassessment() {
                 message: error instanceof Error ? error.message : 'Request failed.',
               },
             ]);
-          // Do not keep spending tokens after a connection, auth or provider failure.
           if (
             !(error instanceof ApiError) ||
             !error.status ||

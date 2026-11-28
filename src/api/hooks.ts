@@ -12,7 +12,32 @@ import type {
   SearchBatch,
   LinkedInConversation,
   LinkedInContactState,
+  Connections,
+  SignedInAccount,
 } from '../domain/types';
+export function useSignedInAccount() {
+  const { api, settings } = useApp();
+  return useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: () => api<SignedInAccount>('/api/auth/me'),
+    enabled: settings.mode === 'live' && !!settings.sessionToken,
+    refetchInterval: (query) => (query.state.data?.linkedInConnected === false ? 5_000 : 60_000),
+  });
+}
+export function useConnections() {
+  const { api, settings } = useApp();
+  return useQuery({
+    queryKey: ['connections'],
+    queryFn: async () => {
+      const data = await api<Connections>('/api/connections');
+      if (!Array.isArray(data?.connections))
+        throw new ApiError('Invalid connected accounts response. Update the server.');
+      return data;
+    },
+    enabled: settings.mode === 'live' && !!(settings.sessionToken || settings.apiKey),
+    refetchInterval: 15_000,
+  });
+}
 import { ApiError } from './client';
 export function useLinkedInConversation(id: string, enabled: boolean) {
   const { api } = useApp();
@@ -112,6 +137,7 @@ export function useIntegration() {
   return useQuery({
     queryKey: ['integration'],
     queryFn: () => api<Integration>('/api/integrations/linkedin'),
+    refetchInterval: (query) => (query.state.data?.accountRestriction ? 30_000 : false),
   });
 }
 export function useCommand<T = unknown>(

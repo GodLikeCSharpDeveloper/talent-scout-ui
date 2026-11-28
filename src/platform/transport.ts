@@ -2,6 +2,8 @@ import type { ApiReply, ApiRequest, Settings } from '../domain/types';
 import { normalizeBaseUrl } from './settings';
 
 const allowedRoutes = [
+  /^\/api\/auth\/(?:linkedin\/start|session\/exchange|me|logout)$/,
+  /^\/api\/connections(?:\/(?:LinkedIn|Calendly)\/connect|\/[\w-]+\/disconnect)?$/,
   /^\/api\/campaigns(?:\/[\w-]+(?:\/(?:status|ai-settings|approval-settings|search|candidates(?:\/page)?|search-batches|events|outreach\/(?:start|exclude)|interview-invitations\/(?:approve|reject)))?)?$/,
   /^\/api\/candidates\/[\w-]+$/,
   /^\/api\/enrollments\/[\w-]+(?:\/(?:messages|review|screen-profile|rescreen-profile|send-introduction|analyze-reply|send-interview-invitation|linkedin\/(?:conversation|contact-status|connection-request|sync|retry)))?$/,
@@ -39,7 +41,8 @@ export async function executeRequest(
   try {
     validateRequest(request);
     const baseUrl = normalizeBaseUrl(settings.baseUrl);
-    if (!settings.apiKey)
+    const anonymous = /^\/api\/auth\/(?:linkedin\/start|session\/exchange)$/.test(request.path);
+    if (!settings.sessionToken && !settings.apiKey && !anonymous)
       return {
         ok: false,
         status: 401,
@@ -51,7 +54,7 @@ export async function executeRequest(
       credentials: 'omit',
       cache: 'no-store',
       headers: {
-        'X-Api-Key': settings.apiKey,
+        ...(settings.sessionToken ? { Authorization: `Bearer ${settings.sessionToken}` } : settings.apiKey ? { 'X-Api-Key': settings.apiKey } : {}),
         Accept: 'application/json',
         ...(request.body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },

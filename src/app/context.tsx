@@ -42,6 +42,7 @@ export function AppProvider({ initial, children }: { initial: Settings; children
       if (
         current.baseUrl === next.baseUrl &&
         current.apiKey === next.apiKey &&
+        current.sessionToken === next.sessionToken && current.user?.id === next.user?.id && current.user?.name === next.user?.name &&
         current.mode === next.mode
       )
         return;
@@ -55,11 +56,25 @@ export function AppProvider({ initial, children }: { initial: Settings; children
   useEffect(() => {
     if (!isExtension()) return;
     const onChange = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === 'session' && changes.connection) void readSettings().then(applySettings);
+      if ((area === 'session' && changes.connection) || (area === 'local' && (changes.authentication || changes.connection))) void readSettings().then(applySettings);
     };
     chrome.storage.onChanged.addListener(onChange);
     return () => chrome.storage.onChanged.removeListener(onChange);
   }, [applySettings]);
+  useEffect(() => {
+    const expired = () => {
+      const next = { ...currentSettings.current, apiKey: '', sessionToken: undefined, user: undefined };
+      void writeSettings(next).then(() => applySettings(next));
+      notify('Your session expired. Sign in again.', 'error');
+    };
+    window.addEventListener('talentscout:session-expired', expired);
+    return () => window.removeEventListener('talentscout:session-expired', expired);
+  }, [applySettings, notify]);
+  useEffect(() => {
+    const required = () => void client.invalidateQueries({ queryKey: ['auth', 'me'] });
+    window.addEventListener('talentscout:linkedin-required', required);
+    return () => window.removeEventListener('talentscout:linkedin-required', required);
+  }, [client]);
   async function saveSettings(next: Settings) {
     await writeSettings(next);
     await applySettings(next);
