@@ -1,63 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CandidateDetail } from './CandidateDetail';
-import { AppProvider } from '../../app/context';
 import { fakeChrome } from '../../test/chrome';
-import { i18n } from '../../i18n';
-import type { Campaign, Enrollment } from '../../domain/types';
+import { aCampaign, anEnrollment } from '../../test/fixtures';
+import { stubFetch, jsonResponse } from '../../test/http';
+import { renderWithApp } from '../../test/render';
+import type { ApiRequest, Enrollment } from '../../domain/types';
 
-const clients: QueryClient[] = [];
-const campaign: Campaign = {
-  id: 'campaign-1',
-  name: 'Backend',
-  jobTitle: 'Developer',
-  description: 'Backend role',
-  requirements: 'C#',
-  systemPrompt: '',
-  searchQuery: 'C#',
-  location: 'Europe',
-  recruiter: 'Recruiter',
-  interviewUrl: '',
-  minimumFitScore: 0.4,
-  autoApproveCandidates: false,
-  autoApproveInterviewInvitations: false,
-  status: 'Active',
-  createdAt: '2026-11-26T10:00:00Z',
-};
-const enrollment: Enrollment = {
-  id: 'enrollment-1',
-  candidateId: 'candidate-1',
-  name: 'Test Person',
-  status: 'Found',
-  fitScore: null,
-  assessment: null,
-  hasSentInitialMessage: false,
-  hasSentInvitation: false,
-  approvalStatus: 'Pending',
-  invitationApprovalStatus: 'Pending',
-};
-beforeEach(async () => {
-  await i18n.changeLanguage('en');
-  HTMLDialogElement.prototype.showModal = function () {
-    this.setAttribute('open', '');
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.removeAttribute('open');
-  };
-});
-afterEach(() => {
-  cleanup();
-  clients.forEach((client) => client.clear());
-  clients.length = 0;
-  vi.unstubAllGlobals();
-});
-function setup(
-  patch: Partial<Enrollment> = {},
+const campaign = aCampaign({ id: 'campaign-1' });
+
+interface Options {
+  patch?: Partial<Enrollment>;
+  profileUrl?: string;
+  connectionNote?: string;
+}
+
+function setup({
+  patch = {},
   profileUrl = 'https://www.linkedin.com/in/example',
-  connectionNote?: string,
-) {
+  connectionNote,
+}: Options = {}) {
   const { api } = fakeChrome();
   api.runtime.sendMessage.mockImplementation(async ({ request }) => {
     if (request.path.startsWith('/api/candidates/'))
@@ -99,124 +63,185 @@ function setup(
       };
     return { ok: true, data: {} };
   });
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input));
-      const reply = await api.runtime.sendMessage({
-        type: 'talentscout:request',
-        request: {
-          path: url.pathname + url.search,
-          method: (init?.method ?? 'GET') as 'GET' | 'POST' | 'PUT',
-          ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}),
-        },
-      });
-      return new Response(JSON.stringify(reply.ok ? reply.data : { detail: reply.error }), {
-        status: reply.ok ? 200 : 500,
-      });
-    }),
-  );
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false, refetchInterval: false },
-      mutations: { retry: false },
-    },
+  stubFetch(async (input, init) => {
+    const url = new URL(input);
+    const reply = await api.runtime.sendMessage({
+      type: 'talentscout:request',
+      request: {
+        path: url.pathname + url.search,
+        method: (init?.method ?? 'GET') as ApiRequest['method'],
+        ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}),
+      },
+    });
+    return reply.ok ? jsonResponse(reply.data) : jsonResponse({ detail: reply.error }, 500);
   });
-  clients.push(client);
   const close = vi.fn();
-  render(
-    <QueryClientProvider client={client}>
-      <AppProvider
-        initial={{ mode: 'live', baseUrl: 'http://localhost:5262', apiKey: 'a'.repeat(32) }}
-      >
-        <CandidateDetail
-          enrollment={{ ...enrollment, ...patch }}
-          campaign={campaign}
-          onClose={close}
-        />
-      </AppProvider>
-    </QueryClientProvider>,
+  renderWithApp(
+    <CandidateDetail
+      enrollment={anEnrollment({
+        id: 'enrollment-1',
+        candidateId: 'candidate-1',
+        ...patch,
+      })}
+      campaign={campaign}
+      onClose={close}
+    />,
+    { router: false },
   );
-  return { api, close };
+  const requests = () => api.runtime.sendMessage.mock.calls.map(([message]) => message.request);
+  const posted = () => requests().some((request) => request.method === 'POST');
+  return { requests, posted, close };
 }
+
+const contacted: Partial<Enrollment> = {
+  status: 'NeedsReview',
+  fitScore: 0.5,
+  hasSentInitialMessage: true,
+};
+
 describe('candidate profile controls', () => {
   it('shows the saved AI connection note before a full introduction is sent', async () => {
-    setup(
-      { status: 'Screened', approvalStatus: 'Approved' },
-      undefined,
-      'Hi, I have a role for you. Let us connect.',
-    );
+    // Arrange
+    setup({
+      patch: { status: 'Screened', approvalStatus: 'Approved' },
+      connectionNote: 'Hi, I have a role for you. Let us connect.',
+    });
+
+    // Act
     await userEvent.click(screen.getByRole('button', { name: 'Conversation' }));
+
+    // Assert
     expect(await screen.findByText('Hi, I have a role for you. Let us connect.')).toBeTruthy();
     expect(screen.getByText('Request sent · awaiting acceptance')).toBeTruthy();
     expect(screen.getByText('Connection note · AI')).toBeTruthy();
   });
-  it('opens real profile/conversation links and switches tabs without closing the dialog', async () => {
-    const { close } = setup({ status: 'NeedsReview', fitScore: 0.5, hasSentInitialMessage: true });
+
+  it('opens the real LinkedIn profile link', async () => {
+    // Act
+    setup({ patch: contacted });
+
+    // Assert
     const link = await screen.findByRole('link', { name: 'Open LinkedIn profile' });
     expect(link.getAttribute('href')).toBe('https://www.linkedin.com/in/example');
+  });
+
+  it('shows the conversation with a real LinkedIn conversation link', async () => {
+    // Arrange
+    setup({ patch: contacted });
+
+    // Act
     await userEvent.click(screen.getByRole('button', { name: 'Conversation' }));
+
+    // Assert
     await screen.findByText('Please tell me more.');
     expect(
       screen.getByRole('link', { name: 'Open LinkedIn conversation' }).getAttribute('href'),
     ).toBe('https://www.linkedin.com/messaging/thread/example');
+  });
+
+  it('switches tabs without closing the dialog', async () => {
+    // Arrange
+    const { close } = setup({ patch: contacted });
+    await userEvent.click(screen.getByRole('button', { name: 'Conversation' }));
+    await screen.findByText('Please tell me more.');
+
+    // Act
     await userEvent.click(screen.getByRole('button', { name: 'Profile and assessment' }));
+
+    // Assert
     expect(close).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save decision' })).toBeTruthy();
   });
-  it('runs the existing screening endpoint only after explicit confirmation', async () => {
-    const { api } = setup();
+
+  it('asks for confirmation before running the screening endpoint', async () => {
+    // Arrange
+    const { posted } = setup();
+    await screen.findByRole('link', { name: 'Open LinkedIn profile' });
+
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Screen profile' }));
+
+    // Assert
+    expect(posted()).toBe(false);
+  });
+
+  it('runs the existing screening endpoint after explicit confirmation', async () => {
+    // Arrange
+    const { requests } = setup();
     await screen.findByRole('link', { name: 'Open LinkedIn profile' });
     await userEvent.click(screen.getByRole('button', { name: 'Screen profile' }));
-    expect(api.runtime.sendMessage.mock.calls.some(([m]) => m.request.method === 'POST')).toBe(
-      false,
-    );
+
+    // Act
     await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    // Assert
     await waitFor(() =>
       expect(
-        api.runtime.sendMessage.mock.calls.some(
-          ([m]) =>
-            m.request.path === '/api/enrollments/enrollment-1/screen-profile' &&
-            m.request.method === 'POST',
+        requests().some(
+          (request) =>
+            request.path === '/api/enrollments/enrollment-1/screen-profile' &&
+            request.method === 'POST',
         ),
       ).toBe(true),
     );
   });
-  it('explains a rejected profile with a passing score without overriding the server decision', async () => {
-    const { api } = setup({
-      status: 'Rejected',
-      fitScore: 0.5,
-      assessment: 'Required experience not confirmed.',
+
+  it('explains a rejected profile with a passing score without overriding the server decision', () => {
+    // Act
+    const { posted } = setup({
+      patch: {
+        status: 'Rejected',
+        fitScore: 0.5,
+        assessment: 'Required experience not confirmed.',
+      },
     });
+
+    // Assert
     expect(screen.getByText('Meets score threshold', { exact: false })).toBeTruthy();
     expect(screen.getByText(/The saved screening was rejected/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve outreach' })).toBeNull();
-    expect(api.runtime.sendMessage.mock.calls.some(([m]) => m.request.method === 'POST')).toBe(
-      false,
-    );
+    expect(posted()).toBe(false);
   });
+
   it('reports a missing profile URL instead of presenting a nonfunctional link', async () => {
-    setup({}, '');
+    // Act
+    setup({ profileUrl: '' });
+
+    // Assert
     await screen.findByText('Profile URL not provided by LinkedIn.');
     expect(screen.queryByRole('link', { name: 'Open LinkedIn profile' })).toBeNull();
   });
-  it('changing the review decision does not submit until Save is pressed', async () => {
-    const { api } = setup({ status: 'NeedsReview', fitScore: 0.5, hasSentInitialMessage: true });
+
+  it('does not submit a changed review decision until Save is pressed', async () => {
+    // Arrange
+    const { posted } = setup({ patch: contacted });
+
+    // Act
     await userEvent.click(screen.getByRole('button', { name: 'Not interested' }));
-    expect(api.runtime.sendMessage.mock.calls.some(([m]) => m.request.method === 'POST')).toBe(
-      false,
-    );
+
+    // Assert
+    expect(posted()).toBe(false);
+  });
+
+  it('submits the chosen review decision when Save is pressed', async () => {
+    // Arrange
+    const { requests } = setup({ patch: contacted });
+    await userEvent.click(screen.getByRole('button', { name: 'Not interested' }));
     await userEvent.type(
       screen.getByPlaceholderText('Explain this decision for the campaign history'),
       'Candidate declined.',
     );
+
+    // Act
     await userEvent.click(screen.getByRole('button', { name: 'Save decision' }));
+
+    // Assert
     await waitFor(() =>
       expect(
-        api.runtime.sendMessage.mock.calls.some(
-          ([m]) =>
-            m.request.path.endsWith('/review') &&
-            (m.request.body as { decision: string }).decision === 'NotInterested',
+        requests().some(
+          (request) =>
+            request.path.endsWith('/review') &&
+            (request.body as { decision: string }).decision === 'NotInterested',
         ),
       ).toBe(true),
     );

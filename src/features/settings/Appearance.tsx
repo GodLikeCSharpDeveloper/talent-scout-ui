@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Select } from '../../components/Select';
 import { useTranslation } from 'react-i18next';
 import { Languages, Monitor, Moon, Sun } from 'lucide-react';
 import { setPreferences, usePreferences, type Language, type Theme } from '../../preferences/store';
@@ -25,14 +26,16 @@ export function AppearanceSettings() {
             <Languages size={17} />
             {t('Interface language')}
           </span>
-          <select
+          <Select
+            aria-label={t('Interface language')}
             value={preferences.language}
-            onChange={(e) => void update({ language: e.target.value as Language })}
-          >
-            <option value="en">English</option>
-            <option value="uk">Українська</option>
-            <option value="ru">Русский</option>
-          </select>
+            onValueChange={value => void update({ language: value as Language })}
+            options={[
+              { value: 'en', label: 'English' },
+              { value: 'uk', label: 'Українська' },
+              { value: 'ru', label: 'Русский' },
+            ]}
+          />
         </label>
         <fieldset>
           <legend>{t('Theme')}</legend>

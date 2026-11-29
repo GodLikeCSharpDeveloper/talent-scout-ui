@@ -9,7 +9,7 @@ function files(dir: string): string[] {
     entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)],
   );
 }
-it('covers every explicit UI translation key and pipeline label in all three languages', () => {
+function translationKeys() {
   const keys = new Set([...Object.values(statusLabels), ...stages.map((stage) => stage.label)]);
   for (const path of files(resolve('src')).filter(
     (p) => p.endsWith('.tsx') && !p.includes('.test.'),
@@ -34,8 +34,18 @@ it('covers every explicit UI translation key and pipeline label in all three lan
     }
     visit(source);
   }
+  return keys;
+}
+
+it('covers every explicit UI translation key and pipeline label in all three languages', () => {
+  // Arrange
+  const keys = translationKeys();
+
+  // Act
   const missing = [...keys].filter(
     (key) => !dictionaries.en[key] || !dictionaries.uk[key] || !dictionaries.ru[key],
   );
+
+  // Assert
   expect(missing).toEqual([]);
 });

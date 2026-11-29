@@ -1,14 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { executeRequest, validateRequest } from './transport';
-import { normalizeBaseUrl } from './settings';
+import { jsonResponse, stubFetch } from '../test/http';
 import type { Settings } from '../domain/types';
+
 const settings: Settings = {
   mode: 'live',
   baseUrl: 'https://recruiting.example.com',
   apiKey: 'test-only-key',
 };
-afterEach(() => vi.unstubAllGlobals());
-describe('API boundary', () => {
+
+describe('validateRequest', () => {
   it.each([
     'https://attacker.example/api/campaigns',
     '//attacker.example/api/campaigns',
@@ -18,8 +19,13 @@ describe('API boundary', () => {
     '/api/campaigns\\x',
     '/api/integrations/linkedin/profiles/import',
   ])('rejects unapproved route %s', (path) => {
-    expect(() => validateRequest({ path })).toThrow();
+    // Act
+    const validate = () => validateRequest({ path });
+
+    // Assert
+    expect(validate).toThrow();
   });
+
   it.each([
     '/api/campaigns?page=1&pageSize=100',
     '/api/campaigns/123/candidates',
@@ -27,23 +33,36 @@ describe('API boundary', () => {
     '/api/enrollments/123/messages',
     '/api/interviews?campaignId=123',
   ])('accepts cabinet route %s', (path) => {
-    expect(() => validateRequest({ path })).not.toThrow();
+    // Act
+    const validate = () => validateRequest({ path });
+
+    // Assert
+    expect(validate).not.toThrow();
   });
+});
+
+describe('executeRequest', () => {
   it('does not send a request without the API key', async () => {
-    const fetcher = vi.fn();
-    vi.stubGlobal('fetch', fetcher);
-    expect(
-      await executeRequest({ ...settings, apiKey: '' }, { path: '/api/campaigns' }),
-    ).toMatchObject({ ok: false, status: 401 });
+    // Arrange
+    const { fetcher } = stubFetch(() => jsonResponse([]));
+
+    // Act
+    const reply = await executeRequest({ ...settings, apiKey: '' }, { path: '/api/campaigns' });
+
+    // Assert
+    expect(reply).toMatchObject({ ok: false, status: 401 });
     expect(fetcher).not.toHaveBeenCalled();
   });
+
   it('sends the key only in a header and refuses redirects', async () => {
-    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
-    vi.stubGlobal('fetch', fetcher);
-    expect(await executeRequest(settings, { path: '/api/campaigns' })).toEqual({
-      ok: true,
-      data: [],
-    });
+    // Arrange
+    const { fetcher } = stubFetch(() => jsonResponse([]));
+
+    // Act
+    const reply = await executeRequest(settings, { path: '/api/campaigns' });
+
+    // Assert
+    expect(reply).toEqual({ ok: true, data: [] });
     expect(fetcher).toHaveBeenCalledWith(
       'https://recruiting.example.com/api/campaigns',
       expect.objectContaining({
@@ -53,41 +72,38 @@ describe('API boundary', () => {
       }),
     );
   });
+
   it('surfaces validation details and does not retry a write', async () => {
-    const fetcher = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ errors: { name: ['Name required'] } }), { status: 400 }),
-      );
-    vi.stubGlobal('fetch', fetcher);
-    expect(
-      await executeRequest(settings, { path: '/api/campaigns', method: 'POST', body: {} }),
-    ).toEqual({ ok: false, status: 400, error: 'Name required' });
+    // Arrange
+    const { fetcher } = stubFetch(() => jsonResponse({ errors: { name: ['Name required'] } }, 400));
+
+    // Act
+    const reply = await executeRequest(settings, {
+      path: '/api/campaigns',
+      method: 'POST',
+      body: {},
+    });
+
+    // Assert
+    expect(reply).toEqual({ ok: false, status: 400, error: 'Name required' });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
   it('explains that a timed-out mutation might already have happened', async () => {
+    // Arrange
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('timeout', 'TimeoutError')));
-    expect(
-      await executeRequest(settings, {
-        path: '/api/campaigns/123/search',
-        method: 'POST',
-        body: { limit: 25 },
-      }),
-    ).toMatchObject({ ok: false, error: expect.stringContaining('Результат операции неизвестен') });
+
+    // Act
+    const reply = await executeRequest(settings, {
+      path: '/api/campaigns/123/search',
+      method: 'POST',
+      body: { limit: 25 },
+    });
+
+    // Assert
+    expect(reply).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('Результат операции неизвестен'),
+    });
   });
-});
-describe('connection addresses', () => {
-  it.each([
-    'http://example.com',
-    'https://user:pass@example.com',
-    'https://example.com/api',
-    'https://example.com?key=secret',
-    'file:///tmp/key',
-  ])('rejects unsafe address %s', (url) => {
-    expect(() => normalizeBaseUrl(url)).toThrow();
-  });
-  it('supports the local API port', () =>
-    expect(normalizeBaseUrl('http://localhost:5262/')).toBe('http://localhost:5262'));
-  it('supports remote HTTPS', () =>
-    expect(normalizeBaseUrl('https://api.example.com/')).toBe('https://api.example.com'));
 });

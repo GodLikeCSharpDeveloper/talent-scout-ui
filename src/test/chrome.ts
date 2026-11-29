@@ -1,5 +1,9 @@
 import { vi } from 'vitest';
 import type { ApiReply, ApiRequest } from '../domain/types';
+
+export const extensionRedirect = (path = '') =>
+  'https://' + 'a'.repeat(32) + '.chromiumapp.org/' + path;
+
 export function fakeChrome() {
   const listeners = new Set<
     (changes: Record<string, chrome.storage.StorageChange>, area: string) => void
@@ -42,14 +46,10 @@ export function fakeChrome() {
       ),
     },
     identity: {
-      getRedirectURL: vi.fn(
-        (_path?: string) => 'https://' + 'a'.repeat(32) + '.chromiumapp.org/connections-complete',
-      ),
+      getRedirectURL: vi.fn((_path?: string) => extensionRedirect('connections-complete')),
       launchWebAuthFlow: vi.fn(
-        async () =>
-          'https://' +
-          'a'.repeat(32) +
-          '.chromiumapp.org/connections-complete?state=test-flow&status=connected',
+        async (_details: { url: string; interactive?: boolean }) =>
+          extensionRedirect('connections-complete') + '?state=test-flow&status=connected',
       ),
     },
     permissions: { request: vi.fn(async () => true) },

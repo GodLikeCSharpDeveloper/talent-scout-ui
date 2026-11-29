@@ -1,15 +1,10 @@
-import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AppProvider } from '../../app/context';
-import { fakeChrome } from '../../test/chrome';
-import { i18n } from '../../i18n';
+// @vitest-environment jsdom
+import { expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
 import { ContactAvailability } from './ContactAvailability';
+import { fakeChrome } from '../../test/chrome';
+import { renderWithApp } from '../../test/render';
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 it.each([
   [
     { canMessage: false, connected: false, invitationPending: false },
@@ -27,20 +22,20 @@ it.each([
     'No automatic resend',
   ],
 ] as const)('automatically checks messaging availability and explains %j', async (state, text) => {
-  await i18n.changeLanguage('en');
+  // Arrange
   const { api } = fakeChrome();
   api.runtime.sendMessage.mockResolvedValue({ ok: true, data: state });
-  const client = new QueryClient();
-  render(
-    <QueryClientProvider client={client}>
-      <AppProvider
-        initial={{ mode: 'live', baseUrl: 'http://localhost:5262', apiKey: 'a'.repeat(32) }}
-      >
-        <ContactAvailability id="e1" />
-        <ContactAvailability id="e1" />
-      </AppProvider>
-    </QueryClientProvider>,
+
+  // Act
+  renderWithApp(
+    <>
+      <ContactAvailability id="e1" />
+      <ContactAvailability id="e1" />
+    </>,
+    { router: false },
   );
+
+  // Assert
   expect(await screen.findAllByRole('img', { name: new RegExp(text) })).toHaveLength(2);
   expect(screen.queryByText(new RegExp(text))).toBeNull();
   expect(api.runtime.sendMessage).toHaveBeenCalledTimes(1);
@@ -52,6 +47,4 @@ it.each([
       }),
     }),
   );
-  cleanup();
-  client.clear();
 });

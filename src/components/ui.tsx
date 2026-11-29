@@ -9,12 +9,16 @@ export function Button({
   className = '',
   children,
   type = 'button',
+  loading = false,
+  disabled,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'info' | 'warning';
+  loading?: boolean;
 }) {
   return (
-    <button type={type} className={`button ${variant} ${className}`} {...props}>
+    <button type={type} className={`button ${variant} ${className}`} {...props} disabled={disabled || loading} aria-busy={loading || undefined}>
+      {loading && <LoaderCircle className="spin" size={18} aria-hidden="true" />}
       {children}
     </button>
   );

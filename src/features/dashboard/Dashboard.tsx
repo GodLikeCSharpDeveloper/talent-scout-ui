@@ -1,3 +1,4 @@
+import { Select } from '../../components/Select';
 import { t } from '../../i18n';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -59,18 +60,14 @@ export function Dashboard() {
 
       <div className="overview-scope">
         <span>{t('Campaign metrics') + ' '}</span>
-        <select
+        <Select
           aria-label={t('Campaign for overview')}
           value={id ?? ''}
-          onChange={(e) => setSelectedId(e.target.value)}
-        >
-          {!campaigns.data?.length && <option value="">{t('No campaigns') + ' '}</option>}
-          {campaigns.data?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.jobTitle}
-            </option>
-          ))}
-        </select>
+          onValueChange={setSelectedId}
+          placeholder={t('No campaigns')}
+          disabled={!campaigns.data?.length}
+          options={(campaigns.data ?? []).map(campaign => ({ value: campaign.id, label: campaign.jobTitle }))}
+        />
       </div>
       <section className="stats-grid">
         {[

@@ -1,61 +1,70 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+// @vitest-environment jsdom
+import { expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConnectionsPanel } from './Connections';
-import { AppProvider } from '../../app/context';
-import { fakeChrome } from '../../test/chrome';
-import { i18n } from '../../i18n';
+import { extensionRedirect, fakeChrome } from '../../test/chrome';
+import { aConnection, connectionsOf } from '../../test/fixtures';
+import { createTestClient } from '../../test/queryClient';
+import { liveSettings, renderWithApp } from '../../test/render';
+import type { Connections, IntegrationConnection } from '../../domain/types';
 
-let client: QueryClient;
-beforeEach(async () => {
-  await i18n.changeLanguage('en');
-});
-afterEach(() => {
-  cleanup();
-  client.clear();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+const reconnect = { name: 'Reconnect account: Recruiter' };
+const disconnect = { name: 'Disconnect account: Recruiter' };
 
-function setup() {
-  const chrome = fakeChrome();
-  const data = {
-    linkedInAvailable: true,
-    calendlyAvailable: true,
-    connections: [
-      {
-        id: 'sender-id',
-        provider: 'LinkedIn',
-        externalId: 'provider-id',
-        name: 'Recruiter',
-        status: 'Connected',
-      },
-    ],
-  };
-  client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
-  });
+function setup(...connections: IntegrationConnection[]) {
+  const browser = fakeChrome();
+  const data: Connections = connectionsOf(...connections);
+  const client = createTestClient({ staleTime: Infinity });
   client.setQueryData(['connections'], data);
-  chrome.api.runtime.sendMessage.mockImplementation(async ({ request }) => ({
+  browser.api.runtime.sendMessage.mockImplementation(async ({ request }) => ({
     ok: true,
     data: request.path.endsWith('/connect')
       ? { url: 'https://account.unipile.com/connect', flowState: 'test-flow' }
       : data,
   }));
-  render(
-    <QueryClientProvider client={client}>
-      <AppProvider initial={{ mode: 'live', baseUrl: 'http://localhost:5262', apiKey: 'key' }}>
-        <ConnectionsPanel />
-      </AppProvider>
-    </QueryClientProvider>,
-  );
-  return chrome;
+  renderWithApp(<ConnectionsPanel />, {
+    client,
+    settings: liveSettings({ apiKey: 'key' }),
+    router: false,
+  });
+  return browser;
 }
 
-it('opens Hosted Auth from the connect button and sends only the reconnect identity to the backend', async () => {
+const connectRequest = (reconnectId: string | null) => ({
+  type: 'talentscout:request',
+  request: {
+    path: '/api/connections/LinkedIn/connect',
+    method: 'POST',
+    body: { reconnectId, returnUrl: extensionRedirect('connections-complete') },
+  },
+});
+
+it('opens Hosted Auth for a new LinkedIn account without a reconnect identity', async () => {
+  // Arrange
   const { api } = setup();
+
+  // Act
   await userEvent.click(screen.getByRole('button', { name: 'Connect LinkedIn' }));
+
+  // Assert
+  await waitFor(() =>
+    expect(api.identity.launchWebAuthFlow).toHaveBeenCalledWith({
+      url: 'https://account.unipile.com/connect',
+      interactive: true,
+    }),
+  );
+  expect(api.runtime.sendMessage).toHaveBeenCalledWith(connectRequest(null));
+});
+
+it('opens Hosted Auth from the reconnect button and sends only the reconnect identity to the backend', async () => {
+  // Arrange
+  const { api } = setup(aConnection({ status: 'NeedsReconnect' }));
+
+  // Act
+  await userEvent.click(screen.getByRole('button', reconnect));
+
+  // Assert
   await waitFor(() =>
     expect(api.identity.launchWebAuthFlow).toHaveBeenCalledWith({
       url: 'https://account.unipile.com/connect',
@@ -63,42 +72,42 @@ it('opens Hosted Auth from the connect button and sends only the reconnect ident
     }),
   );
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Connect LinkedIn' }).hasAttribute('disabled')).toBe(
-      false,
-    ),
+    expect(screen.getByRole('button', reconnect).hasAttribute('disabled')).toBe(false),
   );
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(api.runtime.sendMessage).toHaveBeenCalledWith({
-    type: 'talentscout:request',
-    request: {
-      path: '/api/connections/LinkedIn/connect',
-      method: 'POST',
-      body: { reconnectId: null, returnUrl: api.identity.getRedirectURL('connections-complete') },
-    },
-  });
-  await userEvent.click(screen.getByRole('button', { name: 'Reconnect account: Recruiter' }));
-  await waitFor(() =>
-    expect(api.runtime.sendMessage).toHaveBeenCalledWith({
-      type: 'talentscout:request',
-      request: {
-        path: '/api/connections/LinkedIn/connect',
-        method: 'POST',
-        body: {
-          reconnectId: 'sender-id',
-          returnUrl: api.identity.getRedirectURL('connections-complete'),
-        },
-      },
-    }),
-  );
+  expect(api.runtime.sendMessage).toHaveBeenCalledWith(connectRequest('sender-id'));
 });
 
-it('requires explicit confirmation before disconnecting the selected account', async () => {
-  const { api } = setup();
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  await userEvent.click(screen.getByRole('button', { name: 'Disconnect account: Recruiter' }));
+it('offers neither reconnect nor a second LinkedIn connection for a connected account', () => {
+  // Act
+  setup(aConnection());
+
+  // Assert
+  expect(screen.queryByRole('button', reconnect)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Connect LinkedIn' })).toBeNull();
+});
+
+it('does not disconnect an account when the confirmation is declined', async () => {
+  // Arrange
+  const { api } = setup(aConnection({ status: 'NeedsReconnect' }));
+  vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+  // Act
+  await userEvent.click(screen.getByRole('button', disconnect));
+
+  // Assert
   expect(api.runtime.sendMessage).not.toHaveBeenCalled();
-  confirm.mockReturnValue(true);
-  await userEvent.click(screen.getByRole('button', { name: 'Disconnect account: Recruiter' }));
+});
+
+it('disconnects the selected account after explicit confirmation', async () => {
+  // Arrange
+  const { api } = setup(aConnection({ status: 'NeedsReconnect' }));
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+  // Act
+  await userEvent.click(screen.getByRole('button', disconnect));
+
+  // Assert
   await waitFor(() =>
     expect(api.runtime.sendMessage).toHaveBeenCalledWith({
       type: 'talentscout:request',
@@ -108,13 +117,16 @@ it('requires explicit confirmation before disconnecting the selected account', a
 });
 
 it('rejects a completion from a different login flow', async () => {
-  const { api } = setup();
+  // Arrange
+  const { api } = setup(aConnection({ status: 'NeedsReconnect' }));
   api.identity.launchWebAuthFlow.mockResolvedValue(
-    'https://' +
-      'a'.repeat(32) +
-      '.chromiumapp.org/connections-complete?state=another-flow&status=connected',
+    extensionRedirect('connections-complete') + '?state=another-flow&status=connected',
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Connect LinkedIn' }));
+
+  // Act
+  await userEvent.click(screen.getByRole('button', reconnect));
+
+  // Assert
   expect((await screen.findByRole('alert')).textContent).toContain('Invalid connection response.');
   expect(screen.queryByText('Account connected.')).toBeNull();
 });

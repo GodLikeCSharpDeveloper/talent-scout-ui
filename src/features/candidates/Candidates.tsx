@@ -1,3 +1,4 @@
+import { Select } from '../../components/Select';
 import { t } from '../../i18n';
 import { useSearchParams } from 'react-router-dom';
 import { UsersRound } from 'lucide-react';
@@ -13,14 +14,17 @@ export function CampaignPicker({
 }) {
   const campaigns = useCampaigns();
   return (
-    <select aria-label={t('Campaign')} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{t('Select a campaign') + ' '}</option>
-      {campaigns.data?.map((c) => (
-        <option value={c.id} key={c.id}>
-          {c.jobTitle} · {c.name}
-        </option>
-      ))}
-    </select>
+    <Select
+      aria-label={t('Campaign')}
+      value={value}
+      onValueChange={onChange}
+      placeholder={t('Select a campaign')}
+      disabled={!campaigns.data?.length}
+      options={(campaigns.data ?? []).map(campaign => ({
+        value: campaign.id,
+        label: `${campaign.jobTitle} · ${campaign.name}`,
+      }))}
+    />
   );
 }
 export function CandidatesPage() {

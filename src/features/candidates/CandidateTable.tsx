@@ -1,3 +1,4 @@
+import { Select } from '../../components/Select';
 import { t } from '../../i18n';
 import { useEffect, useState } from 'react';
 import {
@@ -146,33 +147,21 @@ export function CandidateTable({ campaign }: { campaign: Campaign }) {
             onChange={(e) => changeView({ search: e.target.value })}
           />
         </div>
-        <select
+        <Select
           aria-label={t('Candidate status')}
           value={filter}
-          onChange={(e) => changeView({ filter: e.target.value })}
-        >
-          <option value="All">{t('All statuses') + ' '}</option>
-          <option value="attention">{t('Needs decision') + ' '}</option>
-          {Object.entries(statusLabels)
-            .filter(([key]) =>
-              [
-                'Found',
-                'Screened',
-                'NeedsReview',
-                'Interested',
-                'AwaitingReply',
-                'InterviewBooked',
-                'InterviewInvitationSent',
-                'Rejected',
-                'NotInterested',
-              ].includes(key),
-            )
-            .map(([value, label]) => (
-              <option key={value} value={value}>
-                {t(label)}
-              </option>
-            ))}
-        </select>
+          onValueChange={value => changeView({ filter: value })}
+          options={[
+            { value: 'All', label: t('All statuses') },
+            { value: 'attention', label: t('Needs decision') },
+            ...Object.entries(statusLabels)
+              .filter(([key]) => [
+                'Found', 'Screened', 'NeedsReview', 'Interested', 'AwaitingReply',
+                'InterviewBooked', 'InterviewInvitationSent', 'Rejected', 'NotInterested',
+              ].includes(key))
+              .map(([value, label]) => ({ value, label: t(label) })),
+          ]}
+        />
         <span className="table-total">
           {total} {t('candidates')}
         </span>

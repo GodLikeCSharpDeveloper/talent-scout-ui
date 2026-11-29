@@ -26,7 +26,8 @@ export function signInToServer(baseUrl: string): Promise<Settings> {
     if (result.origin !== expected.origin || result.pathname !== expected.pathname || result.searchParams.get('state') !== start.flowState)
       throw new Error('Invalid sign-in response.');
     const code = result.searchParams.get('code');
-    if (result.searchParams.get('status') !== 'signed-in' || !code) throw new Error('Sign-in was not completed.');
+    if (result.searchParams.get('status') !== 'signed-in' || !code)
+      throw new Error(result.searchParams.get('message') || 'Sign-in was not completed.');
     const session = await request<{sessionToken: string; user: NonNullable<Settings['user']>}>(settings, '/api/auth/session/exchange', { code, verifier });
     if (typeof session.sessionToken !== 'string' || !session.user?.id) throw new Error('Invalid sign-in response.');
     return { ...settings, sessionToken: session.sessionToken, user: session.user };

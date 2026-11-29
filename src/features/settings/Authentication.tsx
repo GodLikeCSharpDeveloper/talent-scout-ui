@@ -8,36 +8,40 @@ import { Button, PageHeading } from '../../components/ui';
 import { AppearanceSettings } from './Appearance';
 import { Toast } from '../../components/Toast';
 import { t } from '../../i18n';
+import { useAuthFlow } from './useAuthFlow';
 
 export function AuthenticationPanel() {
   const { settings, saveSettings, api, notify } = useApp();
   const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [action, setAction] = useState<'signin' | 'connect' | 'signout' | null>(null);
+  const auth = useAuthFlow();
+  const busy = action !== null || auth.busy;
   const cache = useQueryClient();
   const navigate = useNavigate();
   async function signIn(event: FormEvent) {
     event.preventDefault();
-    setError('');
+    if (busy || auth.isBusy()) return;
+    setAction('signin');
     try {
-      const pending = signInToServer(baseUrl);
-      setBusy(true);
-      const signedIn = await pending;
-      await saveSettings(signedIn);
-      navigate('/settings');
-      notify('Signed in to TalentScout.');
-      try { await connectOutreachAfterSignIn(signedIn); await cache.invalidateQueries(); }
-      catch (e) { notify(e instanceof Error ? e.message : 'Signed in. Connect LinkedIn in settings to enable outreach.', 'error'); }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Sign-in was not completed.'); }
-    finally { setBusy(false); }
+      await auth.run(async () => {
+        const signedIn = await signInToServer(baseUrl);
+        await saveSettings(signedIn);
+        navigate('/settings');
+        notify('Signed in to TalentScout.');
+        try { await connectOutreachAfterSignIn(signedIn); await cache.invalidateQueries(); }
+        catch (e) { notify(e instanceof Error ? e.message : 'Signed in. Connect LinkedIn in settings to enable outreach.', 'error'); }
+      });
+    } catch (e) { notify(e instanceof Error ? e.message : 'Sign-in was not completed.', 'error'); }
+    finally { setAction(null); }
   }
   async function signOut() {
-    setBusy(true);
+    if (busy || auth.isBusy()) return;
+    setAction('signout');
     try { await api('/api/auth/logout', 'POST', {}); }
     catch { notify('Signed out on this device. Server logout could not be confirmed.', 'error'); }
     finally {
       await saveSettings({ ...settings, apiKey: '', sessionToken: undefined, user: undefined, mode: 'live' });
-      setBusy(false);
+      setAction(null);
     }
   }
   return <section className="panel settings-panel authentication-panel">
@@ -46,36 +50,39 @@ export function AuthenticationPanel() {
       <strong>{settings.user.name}</strong>
       {settings.user.email && <span className="field-hint">{settings.user.email}</span>}
       <span className="field-hint">{settings.baseUrl}</span>
-      <Button variant="secondary" disabled={busy} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
+      <Button variant="secondary" disabled={busy} loading={action === 'signout'} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
     </div> : <form className="form-stack" onSubmit={signIn}>
-      <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>
-      <Button type="submit" variant="info" disabled={busy}><Linkedin size={18}/>{t(busy ? 'Signing in…' : 'Sign in with LinkedIn')}</Button>
+      <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>
+      <Button type="submit" variant="info" disabled={busy} loading={action === 'signin' || auth.busy}><Linkedin size={18}/>{t(action === 'signin' || auth.busy ? 'Signing in…' : 'Sign in with LinkedIn')}</Button>
       <p className="field-hint">{t('After sign-in, connect LinkedIn for outreach. Each account has its own workspace.')}</p>
     </form>}
-    {error && <p role="alert" className="field-error">{t(error)}</p>}
   </section>;
 }
 export function ConnectLinkedInPage() {
   const { settings, saveSettings, api, notify } = useApp();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [action, setAction] = useState<'signin' | 'connect' | 'signout' | null>(null);
+  const auth = useAuthFlow();
+  const busy = action !== null || auth.busy;
   const cache = useQueryClient();
   async function connect() {
-    setError('');
-    setBusy(true);
+    if (busy || auth.isBusy()) return;
+    setAction('connect');
     try {
-      await connectOutreachAfterSignIn(settings);
-      await cache.invalidateQueries();
-      notify('LinkedIn connected.');
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not connect account.'); }
-    finally { setBusy(false); }
+      await auth.run(async () => {
+        await connectOutreachAfterSignIn(settings);
+        await cache.invalidateQueries();
+        notify('LinkedIn connected.');
+      });
+    } catch (e) { notify(e instanceof Error ? e.message : 'Could not connect account.', 'error'); }
+    finally { setAction(null); }
   }
   async function signOut() {
-    setBusy(true);
+    if (busy || auth.isBusy()) return;
+    setAction('signout');
     try { await api('/api/auth/logout', 'POST', {}); } catch {  }
     finally {
       await saveSettings({ ...settings, apiKey: '', sessionToken: undefined, user: undefined, mode: 'live' });
-      setBusy(false);
+      setAction(null);
     }
   }
   return <div className="signin-page"><PageHeading title="TalentScout"/>
@@ -84,10 +91,9 @@ export function ConnectLinkedInPage() {
       <div className="form-stack">
         {settings.user && <strong>{settings.user.name}</strong>}
         <p className="field-hint">{t('TalentScout sends messages from your LinkedIn account through Unipile. Connect it to open your workspace.')}</p>
-        <Button variant="info" disabled={busy} onClick={() => void connect()}><Linkedin size={18}/>{t(busy ? 'Connecting…' : 'Connect LinkedIn')}</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
+        <Button variant="info" disabled={busy} loading={action === 'connect' || auth.busy} onClick={() => void connect()}><Linkedin size={18}/>{t(action === 'connect' || auth.busy ? 'Connecting…' : 'Connect LinkedIn')}</Button>
+        <Button variant="secondary" disabled={busy} loading={action === 'signout'} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
       </div>
-      {error && <p role="alert" className="field-error">{t(error)}</p>}
     </section>
     <Toast/>
   </div>;

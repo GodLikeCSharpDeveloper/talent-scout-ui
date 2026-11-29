@@ -100,6 +100,7 @@ export function LocationPicker({
                 id={`${id}-${index}`}
                 role="option"
                 aria-selected={index === active}
+                onPointerMove={() => setActive(index)}
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={() => choose(choice)}
               >

@@ -99,3 +99,13 @@ CORS на API менять не требуется: расширение обр�
 Справка: [сетевые запросы расширений](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests), [session storage](https://developer.chrome.com/docs/extensions/reference/api/storage), [optional permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions).
 
 После завершения поиска сервер отправляет `WorkspaceNotification` через SignalR с количеством найденных кандидатов и режимом одобрения. Уведомления исчезают через пять секунд; наведение и фокус останавливают таймер, а уход мыши или фокуса запускает новые пять секунд. Повтор отправки после подтверждённого отзыва заявки разрешён только вручную; отклонённые заявки и заявки с неизвестной причиной исчезновения повторно не отправляются.
+
+
+## Privacy policy
+
+Standalone page: `docs/privacy/index.html`. It uses no scripts, third-party fonts or build step.
+
+To publish on GitHub Pages, push the page and select **Settings → Pages → Deploy from a branch → main → /docs**.
+The expected URL is `https://godlikecsharpdeveloper.github.io/talent-scout-ui/privacy/` once Pages is enabled and deployment completes.
+Use that public URL in the LinkedIn application's **Privacy policy URL** field.
+Update the policy when the application's actual data practices change.

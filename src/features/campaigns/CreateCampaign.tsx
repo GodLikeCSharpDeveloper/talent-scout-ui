@@ -6,6 +6,7 @@ import { useCommand, useConnections } from '../../api/hooks';
 import { Button, Modal, Toggle } from '../../components/ui';
 import type { Campaign } from '../../domain/types';
 import { LocationPicker } from './LocationPicker';
+import { Select } from '../../components/Select';
 export function CreateCampaignModal({
   onClose,
   campaign,
@@ -75,25 +76,20 @@ export function CreateCampaignModal({
           {(['LinkedIn', 'Calendly'] as const).map((provider) => (
             <label key={provider}>
               {t(provider === 'LinkedIn' ? 'LinkedIn account' : 'Calendly account')}
-              <select
+              <Select
                 name={provider === 'LinkedIn' ? 'linkedInConnectionId' : 'calendlyConnectionId'}
+                aria-label={t(provider === 'LinkedIn' ? 'LinkedIn account' : 'Calendly account')}
                 value={provider === 'LinkedIn' ? linkedInConnectionId : calendlyConnectionId}
-                onChange={(e) =>
-                  provider === 'LinkedIn'
-                    ? setLinkedInConnectionId(e.target.value)
-                    : setCalendlyConnectionId(e.target.value)
-                }
-              >
-                <option value="">{t('Select account')}</option>
-                {(connections.data?.connections ?? [])
-                  .filter((c) => c.provider === provider)
-                  .map((c) => (
-                    <option key={c.id} value={c.id} disabled={c.status !== 'Connected'}>
-                      {c.name}
-                      {c.status !== 'Connected' ? ` (${t(c.status)})` : ''}
-                    </option>
-                  ))}
-              </select>
+                onValueChange={provider === 'LinkedIn' ? setLinkedInConnectionId : setCalendlyConnectionId}
+                placeholder={t('Select account')}
+                options={(connections.data?.connections ?? [])
+                  .filter(connection => connection.provider === provider)
+                  .map(connection => ({
+                    value: connection.id,
+                    label: connection.status === 'Connected' ? connection.name : `${connection.name} (${t(connection.status)})`,
+                    disabled: connection.status !== 'Connected',
+                  }))}
+              />
             </label>
           ))}
           <label className="span-2">
