@@ -456,6 +456,63 @@ Connected — direct messages are available.|У контактах — дост�
 Not connected. InMail is enabled; sending depends on account access and available credits.|Не в контактах. InMail увімкнено; надсилання залежить від доступу акаунта та наявних кредитів.|Нет в контактах. InMail включён; отправка зависит от доступа аккаунта и доступных кредитов.
 Connection request sent. Waiting for acceptance before messaging.|Запит у контакти надіслано. Очікуємо прийняття, щоб написати.|Запрос в контакты отправлен. Ждём принятия, чтобы написать.
 Add this person to your connections to send a message. Alternatively, use InMail if your LinkedIn plan includes it and you have available credits.|Додайте цю людину до контактів, щоб написати. Або скористайтеся InMail, якщо ваш тариф LinkedIn підтримує його та є доступні кредити.|Добавьте человека в контакты, чтобы написать. Либо используйте InMail, если он входит в ваш тариф LinkedIn и есть доступные кредиты.
+Administration|Адміністрування|Администрирование
+Recruiter accounts, their activity and access.|Акаунти рекрутерів, їхня активність і доступ.|Аккаунты рекрутеров, их активность и доступ.
+Users|Користувачі|Пользователи
+Action log|Журнал дій|Журнал действий
+Search users|Пошук користувачів|Поиск пользователей
+Name or email…|Ім'я або email…|Имя или email…
+All users|Усі користувачі|Все пользователи
+Active users|Активні|Активные
+Disabled users|Вимкнені|Отключённые
+{{count}} users|Користувачів: {{count}}|Пользователей: {{count}}
+User|Користувач|Пользователь
+Access|Доступ|Доступ
+Sent in 7 days|Надіслано за 7 днів|Отправлено за 7 дней
+Last sign-in|Останній вхід|Последний вход
+Open user: {{name}}|Відкрити користувача: {{name}}|Открыть пользователя: {{name}}
+Administrator|Адміністратор|Администратор
+No email|Без email|Без email
+Enabled|Активний|Активен
+Disabled|Вимкнено|Отключён
+Not connected|Не підключено|Не подключён
+No users found|Користувачів не знайдено|Пользователи не найдены
+Change the search or filter.|Змініть пошук або фільтр.|Измените поиск или фильтр.
+by {{name}}|виконав(ла) {{name}}|выполнил(а) {{name}}
+No administrator actions yet|Дій адміністраторів ще немає|Действий администраторов пока нет
+Disabling, enabling and role changes appear here.|Тут з'являться вимкнення, увімкнення та зміни ролей.|Здесь появятся отключения, включения и смены ролей.
+Account disabled|Акаунт вимкнено|Аккаунт отключён
+Account enabled|Акаунт увімкнено|Аккаунт включён
+Account connection disconnected|Підключення акаунта відключено|Подключение аккаунта отключено
+Changes saved.|Зміни збережено.|Изменения сохранены.
+Disconnect {{provider}} account {{name}}? The user will need to connect it again.|Відключити акаунт {{provider}} {{name}}? Користувачеві доведеться підключити його знову.|Отключить аккаунт {{provider}} {{name}}? Пользователю придётся подключить его заново.
+Disconnect {{provider}} account {{name}}|Відключити акаунт {{provider}} {{name}}|Отключить аккаунт {{provider}} {{name}}
+Registered {{date}}|Зареєстровано {{date}}|Зарегистрирован {{date}}
+Enable account|Увімкнути акаунт|Включить аккаунт
+Disable account|Вимкнути акаунт|Отключить аккаунт
+Disabled {{date}}|Вимкнено {{date}}|Отключён {{date}}
+Active / total|Активні / усього|Активные / всего
+In all campaigns|У всіх кампаніях|Во всех кампаниях
+Messages and invitations|Повідомлення та запрошення|Сообщения и приглашения
+Active sessions|Активні сесії|Активные сессии
+Last sign-in {{date}}|Останній вхід {{date}}|Последний вход {{date}}
+Never signed in|Ще не входив(ла)|Ещё не входил(а)
+No connected accounts|Немає підключених акаунтів|Нет подключённых аккаунтов
+The user has not connected LinkedIn or Calendly.|Користувач не підключив LinkedIn або Calendly.|Пользователь не подключил LinkedIn или Calendly.
+{{candidates}} candidates, {{messages}} sent, {{interviews}} interviews|кандидатів: {{candidates}}, надіслано: {{messages}}, інтерв'ю: {{interviews}}|кандидатов: {{candidates}}, отправлено: {{messages}}, интервью: {{interviews}}
+The user has not created campaigns yet.|Користувач ще не створив кампаній.|Пользователь ещё не создал кампаний.
+Administrator actions|Дії адміністраторів|Действия администраторов
+{{name}} will be signed out everywhere. Automatic outreach stops until the account is enabled.|{{name}} вийде з усіх пристроїв. Автоматичні розсилки зупиняться, доки акаунт не ввімкнуть.|{{name}} выйдет со всех устройств. Автоматические рассылки остановятся, пока аккаунт не включат.
+Reason (optional)|Причина (необов'язково)|Причина (необязательно)
+Account active|Активний|Активен
+Account disconnected|Відключено|Отключён
+Reconnect required|Потрібне перепідключення|Нужно переподключить
+Webhook error|Помилка вебхука|Ошибка вебхука
+Login|Логін|Логин
+Password|Пароль|Пароль
+Sign in as administrator|Увійти як адміністратор|Войти как администратор
+Administrator sign-in|Вхід для адміністратора|Вход для администратора
+Invalid login or password.|Неправильний логін або пароль.|Неверный логин или пароль.
 `
   .trim()
   .split('\n')

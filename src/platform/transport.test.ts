@@ -18,6 +18,7 @@ describe('validateRequest', () => {
     '/api/campaigns/x#fragment',
     '/api/campaigns\\x',
     '/api/integrations/linkedin/profiles/import',
+    '/api/admin/users/123/role',
   ])('rejects unapproved route %s', (path) => {
     // Act
     const validate = () => validateRequest({ path });
@@ -32,6 +33,11 @@ describe('validateRequest', () => {
     '/api/campaigns/123/interview-invitations/approve',
     '/api/enrollments/123/messages',
     '/api/interviews?campaignId=123',
+    '/api/admin/login',
+    '/api/admin/users',
+    '/api/admin/users/123/access',
+    '/api/admin/connections/123/disconnect',
+    '/api/admin/actions?pageSize=100',
   ])('accepts cabinet route %s', (path) => {
     // Act
     const validate = () => validateRequest({ path });

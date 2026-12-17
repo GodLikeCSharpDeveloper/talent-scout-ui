@@ -116,4 +116,58 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Налаштування', level: 1 })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Кандидати' })).toBeTruthy();
   });
+  it('shows only the admin panel to an administrator session', async () => {
+    // Arrange
+    const browser = fakeAuthChrome();
+    browser.api.runtime.sendMessage.mockImplementation(
+      async ({ request }: { request: ApiRequest }) => ({
+        ok: true,
+        data:
+          request.path === '/api/auth/me'
+            ? { id: 'admin-1', name: 'Admin', email: null, linkedInConnected: false, isAdmin: true }
+            : [],
+      }),
+    );
+
+    // Act
+    renderWithApp(<App />, {
+      settings: liveSettings({
+        apiKey: '',
+        sessionToken: 's'.repeat(43),
+        user: { id: 'admin-1', name: 'Admin', isAdmin: true },
+      }),
+    });
+
+    // Assert
+    expect(await screen.findByRole('heading', { name: 'Administration' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Administration' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Campaigns' })).toBeNull();
+    expect(screen.queryByRole('heading', gateHeading)).toBeNull();
+  });
+
+  it('does not show the admin panel to a recruiter', async () => {
+    // Arrange
+    const browser = fakeAuthChrome();
+    browser.api.runtime.sendMessage.mockImplementation(
+      async ({ request }: { request: ApiRequest }) => ({
+        ok: true,
+        data:
+          request.path === '/api/auth/me'
+            ? { ...signedInUser, linkedInConnected: true, isAdmin: true }
+            : [],
+      }),
+    );
+    stubFetch(() => jsonResponse(connectionsOf()));
+
+    // Act
+    renderWithApp(<App />, {
+      settings: liveSettings({ apiKey: '', sessionToken: 's'.repeat(43), user: signedInUser }),
+      path: '/admin',
+    });
+
+    // Assert
+    await screen.findByRole('navigation', mainNavigation);
+    expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Administration' })).toBeNull();
+  });
 });

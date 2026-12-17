@@ -175,10 +175,72 @@ export interface SignedInAccount {
   email?: string | null;
   linkedInConnected?: boolean;
   linkedInConnectionRequired?: boolean;
+  isAdmin?: boolean;
+}
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string | null;
+  isAdmin: boolean;
+  disabledAt: string | null;
+  disabledReason: string | null;
+  createdAt: string;
+  lastSignInAt: string | null;
+  activeSessions: number;
+  campaigns: number;
+  activeCampaigns: number;
+  candidates: number;
+  messagesSentLastWeek: number;
+  linkedInStatus: IntegrationConnection['status'] | null;
+  calendlyStatus: IntegrationConnection['status'] | null;
+}
+export interface AdminConnection {
+  id: string;
+  provider: IntegrationConnection['provider'];
+  externalId: string;
+  name: string;
+  status: IntegrationConnection['status'];
+  lastError: string | null;
+  createdAt: string;
+}
+export interface AdminCampaign {
+  id: string;
+  name: string;
+  jobTitle: string;
+  status: Campaign['status'];
+  createdAt: string;
+  candidates: number;
+  messagesSent: number;
+  interviews: number;
+}
+export interface AdminActivity {
+  campaignId: string;
+  campaignName: string;
+  enrollmentId: string | null;
+  action: string;
+  details: string;
+  occurredAt: string;
+}
+export interface AdminAction {
+  id: string;
+  actorId: string;
+  actorName: string;
+  targetUserId: string;
+  targetName: string;
+  action: string;
+  details: string;
+  occurredAt: string;
+}
+export interface AdminUserDetail {
+  user: AdminUser;
+  connections: AdminConnection[];
+  campaigns: AdminCampaign[];
+  activity: AdminActivity[];
+  actions: AdminAction[];
 }
 export interface Settings {
   sessionToken?: string;
-  user?: { id: string; name: string; email?: string | null };
+  user?: { id: string; name: string; email?: string | null; isAdmin?: boolean };
   baseUrl: string;
   apiKey: string;
   mode: 'demo' | 'live';

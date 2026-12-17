@@ -10,6 +10,7 @@ import {
   FlaskConical,
   LayoutDashboard,
   Settings2,
+  ShieldCheck,
   UsersRound,
 } from 'lucide-react';
 import { useApp } from './context';
@@ -22,6 +23,8 @@ import { InterviewsPage } from '../features/interviews/Interviews';
 import { SettingsPage } from '../features/settings/Settings';
 import { AccountRestrictionBanner } from '../features/settings/AccountRestrictionBanner';
 import { Toast } from '../components/Toast';
+import { AdminPage } from '../features/admin/AdminPage';
+import { AdminUserPage } from '../features/admin/AdminUserPage';
 const links = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/campaigns', label: 'Campaigns', icon: BriefcaseBusiness },
@@ -32,12 +35,20 @@ export function App() {
   const { settings } = useApp();
   useTranslation();
   const location = useLocation();
-  const section = [...links, { to: '/settings', label: t('Settings') }].find((l) =>
-    l.to === '/' ? location.pathname === '/' : location.pathname.startsWith(l.to),
-  );
+  const section = [
+    ...links,
+    { to: '/admin', label: t('Administration') },
+    { to: '/settings', label: t('Settings') },
+  ].find((l) => (l.to === '/' ? location.pathname === '/' : location.pathname.startsWith(l.to)));
   const account = useSignedInAccount();
+  const isAdmin =
+    settings.mode === 'live' && !!settings.sessionToken && settings.user?.isAdmin === true;
+  const navigation = isAdmin
+    ? [{ to: '/admin', label: 'Administration', icon: ShieldCheck, end: false }]
+    : links;
   if (settings.mode === 'live' && !settings.sessionToken) return <SignInPage />;
-  if (settings.mode === 'live' && account.data?.linkedInConnected === false) return <ConnectLinkedInPage />;
+  if (!isAdmin && settings.mode === 'live' && account.data?.linkedInConnected === false)
+    return <ConnectLinkedInPage />;
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -51,13 +62,15 @@ export function App() {
           <span className="workspace-icon">T</span>
           <div>
             <strong>{t('Workspace') + ' '}</strong>
-            <small>{settings.user?.name ?? t('Recruiter workspace')}</small>
+            <small>
+              {isAdmin ? t('Administrator') : (settings.user?.name ?? t('Recruiter workspace'))}
+            </small>
           </div>
           <span className="workspace-dot" />
         </div>
         <span className="nav-label">{t('WORKSPACE') + ' '}</span>
         <nav aria-label={t('Main navigation')}>
-          {links.map(({ to, label, icon: Icon, end }) => (
+          {navigation.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -84,9 +97,11 @@ export function App() {
             <strong>{t(section?.label ?? 'Campaign')}</strong>
           </div>
           <div className="topbar-right">
-            <LiveStatus />
+            {!isAdmin && <LiveStatus />}
             <span className="topbar-divider" />
-            <NavLink to="/settings" className="mini-avatar" aria-label={t('Account settings')}>{settings.user?.name?.slice(0, 1) ?? 'T'}</NavLink>
+            <NavLink to="/settings" className="mini-avatar" aria-label={t('Account settings')}>
+              {settings.user?.name?.slice(0, 1) ?? 'T'}
+            </NavLink>
           </div>
         </header>
         {settings.mode === 'demo' && (
@@ -100,16 +115,25 @@ export function App() {
           </div>
         )}
         <main>
-          <AccountRestrictionBanner />
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/campaigns" element={<CampaignsPage />} />
-            <Route path="/campaigns/:id" element={<CampaignPage />} />
-            <Route path="/candidates" element={<CandidatesPage />} />
-            <Route path="/interviews" element={<InterviewsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          {!isAdmin && <AccountRestrictionBanner />}
+          {isAdmin ? (
+            <Routes>
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/admin/users/:id" element={<AdminUserPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/admin" replace />} />
+            </Routes>
+          ) : (
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/campaigns" element={<CampaignsPage />} />
+              <Route path="/campaigns/:id" element={<CampaignPage />} />
+              <Route path="/candidates" element={<CandidatesPage />} />
+              <Route path="/interviews" element={<InterviewsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          )}
         </main>
       </div>
       <Toast />

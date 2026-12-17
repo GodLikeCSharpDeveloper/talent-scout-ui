@@ -10,6 +10,7 @@ const allowedRoutes = [
   /^\/api\/interviews$/,
   /^\/api\/integrations\/linkedin(?:\/locations)?$/,
   /^\/api\/realtime\/ticket$/,
+  /^\/api\/admin\/(?:login|actions|users(?:\/[\w-]+(?:\/access)?)?|connections\/[\w-]+\/disconnect)$/,
 ];
 export function validateRequest(request: ApiRequest) {
   if (
@@ -41,7 +42,7 @@ export async function executeRequest(
   try {
     validateRequest(request);
     const baseUrl = normalizeBaseUrl(settings.baseUrl);
-    const anonymous = /^\/api\/auth\/(?:linkedin\/start|session\/exchange)$/.test(request.path);
+    const anonymous = /^\/api\/(?:auth\/(?:linkedin\/start|session\/exchange)|admin\/login)$/.test(request.path);
     if (!settings.sessionToken && !settings.apiKey && !anonymous)
       return {
         ok: false,

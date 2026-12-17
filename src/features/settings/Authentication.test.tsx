@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConnectLinkedInPage, SignInPage } from './Authentication';
 import { extensionRedirect } from '../../test/chrome';
+import { jsonResponse, stubFetch } from '../../test/http';
 import {
   fakeAuthChrome,
   sessionToken,
@@ -126,6 +127,56 @@ describe('SignInPage', () => {
     // Assert
     await screen.findByText('Enter a complete API address, for example http://localhost:5262.');
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe('Administrator sign-in', () => {
+  async function signInAsAdmin(password: string) {
+    await userEvent.click(screen.getByRole('button', { name: 'Administrator sign-in' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Login' }), 'admin');
+    await userEvent.type(screen.getByLabelText('Password'), password);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in as administrator' }));
+  }
+
+  it('signs in with login and password and stores an administrator session', async () => {
+    // Arrange
+    const { local } = fakeAuthChrome();
+    const { calls } = stubFetch(() =>
+      jsonResponse({ sessionToken, user: { id: 'admin-1', name: 'admin', email: null } }),
+    );
+    renderSignIn();
+
+    // Act
+    await signInAsAdmin('correct horse battery staple');
+
+    // Assert
+    await screen.findByText('Signed in to TalentScout.');
+    expect(calls).toEqual([
+      {
+        url: testBaseUrl + '/api/admin/login',
+        method: 'POST',
+        body: { login: 'admin', password: 'correct horse battery staple' },
+      },
+    ]);
+    expect(local.authentication).toEqual({
+      baseUrl: testBaseUrl,
+      sessionToken,
+      user: { id: 'admin-1', name: 'admin', email: null, isAdmin: true },
+    });
+  });
+
+  it('shows the server error and stores nothing for a wrong password', async () => {
+    // Arrange
+    const { local } = fakeAuthChrome();
+    stubFetch(() => jsonResponse({ detail: 'Invalid login or password.' }, 401));
+    renderSignIn();
+
+    // Act
+    await signInAsAdmin('wrong');
+
+    // Assert
+    expect(await screen.findByText('Invalid login or password.')).toBeTruthy();
+    expect(local.authentication).toBeUndefined();
   });
 });
 

@@ -32,7 +32,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       setStatus('demo');
       return;
     }
-    if (!settings.sessionToken && !settings.apiKey) {
+    if ((!settings.sessionToken && !settings.apiKey) || settings.user?.isAdmin) {
       setStatus('key-required');
       return;
     }
@@ -156,7 +156,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       clearTimeout(invalidate);
       void connection.stop().catch(() => {});
     };
-  }, [settings.mode, settings.baseUrl, settings.apiKey, settings.sessionToken, client, notify]);
+  }, [settings.mode, settings.baseUrl, settings.apiKey, settings.sessionToken, settings.user?.isAdmin, client, notify]);
   return <Context.Provider value={{ status, operations }}>{children}</Context.Provider>;
 }
 export function LiveStatus() {

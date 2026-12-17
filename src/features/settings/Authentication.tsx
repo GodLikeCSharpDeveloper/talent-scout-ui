@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Linkedin, LogOut } from 'lucide-react';
+import { KeyRound, Linkedin, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../app/context';
-import { signInToServer, connectOutreachAfterSignIn } from '../../platform/authentication';
+import { signInToServer, connectOutreachAfterSignIn, signInAsAdministrator } from '../../platform/authentication';
 import { Button, PageHeading } from '../../components/ui';
 import { AppearanceSettings } from './Appearance';
 import { Toast } from '../../components/Toast';
@@ -14,6 +14,9 @@ export function AuthenticationPanel() {
   const { settings, saveSettings, api, notify } = useApp();
   const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
   const [action, setAction] = useState<'signin' | 'connect' | 'signout' | null>(null);
+  const [adminForm, setAdminForm] = useState(false);
+  const [login, setLogin] = useState('');
+  const [password, setPassword] = useState('');
   const auth = useAuthFlow();
   const busy = action !== null || auth.busy;
   const cache = useQueryClient();
@@ -34,6 +37,19 @@ export function AuthenticationPanel() {
     } catch (e) { notify(e instanceof Error ? e.message : 'Sign-in was not completed.', 'error'); }
     finally { setAction(null); }
   }
+  async function signInAdmin(event: FormEvent) {
+    event.preventDefault();
+    if (busy || auth.isBusy()) return;
+    setAction('signin');
+    try {
+      const signedIn = await signInAsAdministrator(baseUrl, login, password);
+      setPassword('');
+      await saveSettings(signedIn);
+      navigate('/admin');
+      notify('Signed in to TalentScout.');
+    } catch (e) { notify(e instanceof Error ? e.message : 'Sign-in was not completed.', 'error'); }
+    finally { setAction(null); }
+  }
   async function signOut() {
     if (busy || auth.isBusy()) return;
     setAction('signout');
@@ -51,10 +67,17 @@ export function AuthenticationPanel() {
       {settings.user.email && <span className="field-hint">{settings.user.email}</span>}
       <span className="field-hint">{settings.baseUrl}</span>
       <Button variant="secondary" disabled={busy} loading={action === 'signout'} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
-    </div> : <form className="form-stack" onSubmit={signIn}>
+    </div> : adminForm ? <form className="form-stack" onSubmit={signInAdmin}>
+      <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>
+      <label>{t('Login')}<input aria-label={t('Login')} value={login} disabled={busy} onChange={e => setLogin(e.target.value)} autoComplete="username" required /></label>
+      <label>{t('Password')}<input aria-label={t('Password')} type="password" value={password} disabled={busy} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /></label>
+      <Button type="submit" disabled={busy} loading={action === 'signin'}><KeyRound size={17}/>{t('Sign in as administrator')}</Button>
+      <button type="button" className="text-button" disabled={busy} onClick={() => setAdminForm(false)}>{t('Sign in with LinkedIn')}</button>
+    </form> : <form className="form-stack" onSubmit={signIn}>
       <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>
       <Button type="submit" variant="info" disabled={busy} loading={action === 'signin' || auth.busy}><Linkedin size={18}/>{t(action === 'signin' || auth.busy ? 'Signing in…' : 'Sign in with LinkedIn')}</Button>
       <p className="field-hint">{t('After sign-in, connect LinkedIn for outreach. Each account has its own workspace.')}</p>
+      <button type="button" className="text-button" disabled={busy} onClick={() => setAdminForm(true)}>{t('Administrator sign-in')}</button>
     </form>}
   </section>;
 }

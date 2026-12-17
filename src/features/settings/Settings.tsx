@@ -12,7 +12,7 @@ export function SettingsPage() {
     <AppearanceSettings />
     <div className="settings-layout">
       <AuthenticationPanel />
-      <aside className="settings-aside"><ConnectionsPanel />
+      <aside className="settings-aside">{!settings.user?.isAdmin && <ConnectionsPanel />}
         {settings.mode === 'demo' && <Button variant="info" onClick={() => void saveSettings({...settings, mode: 'live', apiKey: ''})}>{t('Sign in with LinkedIn')}</Button>}
       </aside>
     </div>

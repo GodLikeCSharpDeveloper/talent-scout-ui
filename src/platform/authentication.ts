@@ -34,6 +34,16 @@ export function signInToServer(baseUrl: string): Promise<Settings> {
   });
 }
 
+export async function signInAsAdministrator(baseUrl: string, login: string, password: string): Promise<Settings> {
+  const settings: Settings = { baseUrl: normalizeBaseUrl(baseUrl.trim()), apiKey: '', mode: 'live' };
+  if (!isExtension()) throw new Error('Reload the extension to enable account sign-in.');
+  const granted = await chrome.permissions.request({ origins: [`${settings.baseUrl}/*`] });
+  if (!granted) throw new Error('Server access was denied. Allow access to your API address and try again.');
+  const session = await request<{ sessionToken: string; user: NonNullable<Settings['user']> }>(settings, '/api/admin/login', { login, password });
+  if (typeof session.sessionToken !== 'string' || !session.user?.id) throw new Error('Invalid sign-in response.');
+  return { ...settings, sessionToken: session.sessionToken, user: { ...session.user, isAdmin: true } };
+}
+
 export async function connectOutreachAfterSignIn(settings: Settings) {
   const accounts = await request<Connections>(settings, '/api/connections');
   if (accounts.connections.some(c => c.provider === 'LinkedIn' && c.status === 'Connected')) return;
