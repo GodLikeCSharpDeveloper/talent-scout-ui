@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { normalizeBaseUrl } from './settings';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { developmentApiUrl, normalizeBaseUrl, productionApiUrl, readSettings } from './settings';
 
 describe('normalizeBaseUrl', () => {
   it.each([
@@ -25,5 +25,56 @@ describe('normalizeBaseUrl', () => {
 
     // Assert
     expect(normalized).toBe(expected);
+  });
+});
+
+describe('readSettings', () => {
+  const stored = new Map<string, string>();
+
+  beforeEach(() => {
+    stored.clear();
+    vi.stubGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null });
+    vi.stubGlobal('sessionStorage', { getItem: () => null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('uses the production server by default in a built extension', async () => {
+    // Arrange
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('VITE_API_URL', '');
+
+    // Act
+    const settings = await readSettings();
+
+    // Assert
+    expect(settings.baseUrl).toBe(productionApiUrl);
+  });
+
+  it('uses the local server by default during development', async () => {
+    // Arrange
+    vi.stubEnv('DEV', true);
+    vi.stubEnv('VITE_API_URL', '');
+
+    // Act
+    const settings = await readSettings();
+
+    // Assert
+    expect(settings.baseUrl).toBe(developmentApiUrl);
+  });
+
+  it('keeps an address the user saved', async () => {
+    // Arrange
+    vi.stubEnv('DEV', false);
+    stored.set('talentscout.connection', JSON.stringify({ baseUrl: 'https://api.example.com' }));
+
+    // Act
+    const settings = await readSettings();
+
+    // Assert
+    expect(settings.baseUrl).toBe('https://api.example.com');
   });
 });

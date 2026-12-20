@@ -1,6 +1,9 @@
 import type { Settings } from '../domain/types';
 export const isExtension = () => typeof chrome !== 'undefined' && !!chrome.runtime?.id;
-const defaults: Settings = { baseUrl: 'http://localhost:5262', apiKey: '', mode: 'live' };
+export const productionApiUrl = 'https://18-159-191-111.sslip.io';
+export const developmentApiUrl = 'http://localhost:5262';
+const defaultBaseUrl = () => import.meta.env.VITE_API_URL || (import.meta.env.DEV ? developmentApiUrl : productionApiUrl);
+const defaultSettings = (): Settings => ({ baseUrl: defaultBaseUrl(), apiKey: '', mode: 'live' });
 export function normalizeBaseUrl(value: string): string {
   let url: URL;
   try {
@@ -30,7 +33,7 @@ export async function readSettings(): Promise<Settings> {
     const connection = local.connection as Partial<Omit<Settings, 'apiKey'>> | undefined;
     const authentication = local.authentication as Pick<Settings, 'baseUrl' | 'sessionToken' | 'user'> | undefined;
     return {
-      ...defaults,
+      ...defaultSettings(),
       ...connection,
       apiKey: typeof session.apiKey === 'string' ? session.apiKey : '',
       ...(session.connection as Settings | undefined),
@@ -39,12 +42,12 @@ export async function readSettings(): Promise<Settings> {
   }
   try {
     return {
-      ...defaults,
+      ...defaultSettings(),
       ...JSON.parse(localStorage.getItem('talentscout.connection') ?? '{}'),
       apiKey: sessionStorage.getItem('talentscout.key') ?? '',
     };
   } catch {
-    return defaults;
+    return defaultSettings();
   }
 }
 export async function writeSettings(settings: Settings): Promise<void> {
