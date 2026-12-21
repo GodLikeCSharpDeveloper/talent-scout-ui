@@ -144,8 +144,23 @@ describe('SignInPage', () => {
 });
 
 describe('Administrator sign-in', () => {
+  function renderAdminSignIn() {
+    renderWithApp(<SignInPage />, { settings: liveSettings({ apiKey: '' }), path: '/admin' });
+  }
+
+  it('is not offered on the regular sign-in page', () => {
+    // Arrange
+    fakeAuthChrome();
+
+    // Act
+    renderSignIn();
+
+    // Assert
+    expect(screen.queryByRole('button', { name: 'Administrator sign-in' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in as administrator' })).toBeNull();
+  });
+
   async function signInAsAdmin(password: string) {
-    await userEvent.click(screen.getByRole('button', { name: 'Administrator sign-in' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Login' }), 'admin');
     await userEvent.type(screen.getByLabelText('Password'), password);
     await userEvent.click(screen.getByRole('button', { name: 'Sign in as administrator' }));
@@ -157,7 +172,7 @@ describe('Administrator sign-in', () => {
     const { calls } = stubFetch(() =>
       jsonResponse({ sessionToken, user: { id: 'admin-1', name: 'admin', email: null } }),
     );
-    renderSignIn();
+    renderAdminSignIn();
 
     // Act
     await signInAsAdmin('correct horse battery staple');
@@ -182,7 +197,7 @@ describe('Administrator sign-in', () => {
     // Arrange
     const { local } = fakeAuthChrome();
     stubFetch(() => jsonResponse({ detail: 'Invalid login or password.' }, 401));
-    renderSignIn();
+    renderAdminSignIn();
 
     // Act
     await signInAsAdmin('wrong');
