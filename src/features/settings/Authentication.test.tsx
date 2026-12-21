@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConnectLinkedInPage, SignInPage } from './Authentication';
@@ -127,6 +127,19 @@ describe('SignInPage', () => {
     // Assert
     await screen.findByText('Enter a complete API address, for example http://localhost:5262.');
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('hides the API address in a built extension', () => {
+    // Arrange
+    vi.stubEnv('DEV', false);
+    fakeAuthChrome();
+
+    // Act
+    renderSignIn();
+
+    // Assert
+    expect(screen.queryByLabelText('API address')).toBeNull();
+    vi.unstubAllEnvs();
   });
 });
 

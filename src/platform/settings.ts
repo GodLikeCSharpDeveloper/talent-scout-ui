@@ -2,7 +2,8 @@ import type { Settings } from '../domain/types';
 export const isExtension = () => typeof chrome !== 'undefined' && !!chrome.runtime?.id;
 export const productionApiUrl = 'https://18-159-191-111.sslip.io';
 export const developmentApiUrl = 'http://localhost:5262';
-const defaultBaseUrl = () => import.meta.env.VITE_API_URL || (import.meta.env.DEV ? developmentApiUrl : productionApiUrl);
+export const apiAddressEditable = () => import.meta.env.DEV;
+export const defaultBaseUrl = () => import.meta.env.VITE_API_URL || (import.meta.env.DEV ? developmentApiUrl : productionApiUrl);
 const defaultSettings = (): Settings => ({ baseUrl: defaultBaseUrl(), apiKey: '', mode: 'live' });
 export function normalizeBaseUrl(value: string): string {
   let url: URL;
@@ -24,6 +25,9 @@ export function normalizeBaseUrl(value: string): string {
     throw new Error('Для удалённого сервера используйте HTTPS.');
   return url.origin;
 }
+function withServerAddress(settings: Settings): Settings {
+  return apiAddressEditable() ? settings : { ...settings, baseUrl: defaultBaseUrl() };
+}
 export async function readSettings(): Promise<Settings> {
   if (isExtension()) {
     const [local, session] = await Promise.all([
@@ -32,20 +36,22 @@ export async function readSettings(): Promise<Settings> {
     ]);
     const connection = local.connection as Partial<Omit<Settings, 'apiKey'>> | undefined;
     const authentication = local.authentication as Pick<Settings, 'baseUrl' | 'sessionToken' | 'user'> | undefined;
-    return {
+    const settings = withServerAddress({
       ...defaultSettings(),
       ...connection,
       apiKey: typeof session.apiKey === 'string' ? session.apiKey : '',
       ...(session.connection as Settings | undefined),
-      ...(authentication?.baseUrl === connection?.baseUrl ? { sessionToken: authentication?.sessionToken, user: authentication?.user } : {}),
-    };
+    });
+    return authentication?.baseUrl === settings.baseUrl
+      ? { ...settings, sessionToken: authentication.sessionToken, user: authentication.user }
+      : settings;
   }
   try {
-    return {
+    return withServerAddress({
       ...defaultSettings(),
       ...JSON.parse(localStorage.getItem('talentscout.connection') ?? '{}'),
       apiKey: sessionStorage.getItem('talentscout.key') ?? '',
-    };
+    });
   } catch {
     return defaultSettings();
   }

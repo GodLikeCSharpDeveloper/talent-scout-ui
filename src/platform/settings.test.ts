@@ -66,9 +66,9 @@ describe('readSettings', () => {
     expect(settings.baseUrl).toBe(developmentApiUrl);
   });
 
-  it('keeps an address the user saved', async () => {
+  it('keeps an address the user saved during development', async () => {
     // Arrange
-    vi.stubEnv('DEV', false);
+    vi.stubEnv('DEV', true);
     stored.set('talentscout.connection', JSON.stringify({ baseUrl: 'https://api.example.com' }));
 
     // Act
@@ -76,5 +76,18 @@ describe('readSettings', () => {
 
     // Assert
     expect(settings.baseUrl).toBe('https://api.example.com');
+  });
+
+  it('ignores a previously saved address in a built extension', async () => {
+    // Arrange
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('VITE_API_URL', '');
+    stored.set('talentscout.connection', JSON.stringify({ baseUrl: 'http://localhost:5262' }));
+
+    // Act
+    const settings = await readSettings();
+
+    // Assert
+    expect(settings.baseUrl).toBe(productionApiUrl);
   });
 });

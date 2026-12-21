@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '../../app/context';
 import { signInToServer, connectOutreachAfterSignIn, signInAsAdministrator } from '../../platform/authentication';
+import { apiAddressEditable } from '../../platform/settings';
 import { Button, PageHeading } from '../../components/ui';
 import { AppearanceSettings } from './Appearance';
 import { Toast } from '../../components/Toast';
@@ -65,16 +66,16 @@ export function AuthenticationPanel() {
     {settings.sessionToken && settings.user ? <div className="form-stack">
       <strong>{settings.user.name}</strong>
       {settings.user.email && <span className="field-hint">{settings.user.email}</span>}
-      <span className="field-hint">{settings.baseUrl}</span>
+      {apiAddressEditable() && <span className="field-hint">{settings.baseUrl}</span>}
       <Button variant="secondary" disabled={busy} loading={action === 'signout'} onClick={() => void signOut()}><LogOut size={16}/>{t('Sign out')}</Button>
     </div> : adminForm ? <form className="form-stack" onSubmit={signInAdmin}>
-      <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>
+      {apiAddressEditable() && <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>}
       <label>{t('Login')}<input aria-label={t('Login')} value={login} disabled={busy} onChange={e => setLogin(e.target.value)} autoComplete="username" required /></label>
       <label>{t('Password')}<input aria-label={t('Password')} type="password" value={password} disabled={busy} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /></label>
       <Button type="submit" disabled={busy} loading={action === 'signin'}><KeyRound size={17}/>{t('Sign in as administrator')}</Button>
       <button type="button" className="text-button" disabled={busy} onClick={() => setAdminForm(false)}>{t('Sign in with LinkedIn')}</button>
     </form> : <form className="form-stack" onSubmit={signIn}>
-      <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>
+      {apiAddressEditable() && <label>{t('API address')}<input aria-label={t('API address')} value={baseUrl} disabled={busy} onChange={e => setBaseUrl(e.target.value)} autoComplete="url" /></label>}
       <Button type="submit" variant="info" disabled={busy} loading={action === 'signin' || auth.busy}><Linkedin size={18}/>{t(action === 'signin' || auth.busy ? 'Signing in…' : 'Sign in with LinkedIn')}</Button>
       <p className="field-hint">{t('After sign-in, connect LinkedIn for outreach. Each account has its own workspace.')}</p>
       <button type="button" className="text-button" disabled={busy} onClick={() => setAdminForm(true)}>{t('Administrator sign-in')}</button>

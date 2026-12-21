@@ -2505,7 +2505,7 @@ label > textarea {
   align-items: start;
 }
 .appearance-content .select-trigger {
-  display: block;
+  display: flex;
   margin-top: 12px;
   width: 100%;
   max-width: 250px;
