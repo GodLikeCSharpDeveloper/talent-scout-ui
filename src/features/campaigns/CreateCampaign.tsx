@@ -7,6 +7,7 @@ import { Button, Modal, Toggle } from '../../components/ui';
 import type { Campaign } from '../../domain/types';
 import { LocationPicker } from './LocationPicker';
 import { Select } from '../../components/Select';
+const OWN_LINK = 'own-link';
 export function CreateCampaignModal({
   onClose,
   campaign,
@@ -20,20 +21,20 @@ export function CreateCampaignModal({
   const [linkedInConnectionId, setLinkedInConnectionId] = useState(
     campaign?.linkedInConnectionId ?? '',
   );
-  const [calendlyConnectionId, setCalendlyConnectionId] = useState(
-    campaign?.calendlyConnectionId ?? '',
+  const [booking, setBooking] = useState(
+    campaign?.interviewUrl ? OWN_LINK : (campaign?.calendlyConnectionId ?? ''),
   );
+  const ownLink = booking === OWN_LINK;
   useEffect(() => {
-    for (const provider of ['LinkedIn', 'Calendly'] as const) {
-      const rows =
-        connections.data?.connections.filter(
-          (c) => c.provider === provider && c.status === 'Connected',
-        ) ?? [];
-      if (rows.length === 1) {
-        if (provider === 'LinkedIn') setLinkedInConnectionId((current) => current || rows[0].id);
-        else setCalendlyConnectionId((current) => current || rows[0].id);
-      }
-    }
+    if (!connections.data) return;
+    const connected = (provider: 'LinkedIn' | 'Calendly') =>
+      connections.data.connections.filter(
+        (c) => c.provider === provider && c.status === 'Connected',
+      );
+    const senders = connected('LinkedIn');
+    const calendars = connected('Calendly');
+    if (senders.length === 1) setLinkedInConnectionId((current) => current || senders[0].id);
+    if (calendars.length < 2) setBooking((current) => current || (calendars[0]?.id ?? OWN_LINK));
   }, [connections.data]);
   const [autoCandidates, setAutoCandidates] = useState(campaign?.autoApproveCandidates ?? false);
   const [autoInvitations, setAutoInvitations] = useState(
@@ -50,7 +51,8 @@ export function CreateCampaignModal({
           ...data,
           locationId: data.locationId || null,
           linkedInConnectionId: data.linkedInConnectionId || null,
-          calendlyConnectionId: data.calendlyConnectionId || null,
+          calendlyConnectionId: ownLink ? null : booking || null,
+          interviewUrl: ownLink ? data.interviewUrl : '',
           minimumFitScore: Number(data.minimumFitScore) / 100,
           autoApproveCandidates: autoCandidates,
           autoApproveInterviewInvitations: autoInvitations,
@@ -75,23 +77,42 @@ export function CreateCampaignModal({
         <div className="form-grid">
           {(['LinkedIn', 'Calendly'] as const).map((provider) => (
             <label key={provider}>
-              {t(provider === 'LinkedIn' ? 'LinkedIn account' : 'Calendly account')}
+              {t(provider === 'LinkedIn' ? 'LinkedIn account' : 'Interview booking')}
               <Select
                 name={provider === 'LinkedIn' ? 'linkedInConnectionId' : 'calendlyConnectionId'}
-                aria-label={t(provider === 'LinkedIn' ? 'LinkedIn account' : 'Calendly account')}
-                value={provider === 'LinkedIn' ? linkedInConnectionId : calendlyConnectionId}
-                onValueChange={provider === 'LinkedIn' ? setLinkedInConnectionId : setCalendlyConnectionId}
+                aria-label={t(provider === 'LinkedIn' ? 'LinkedIn account' : 'Interview booking')}
+                value={provider === 'LinkedIn' ? linkedInConnectionId : booking}
+                onValueChange={provider === 'LinkedIn' ? setLinkedInConnectionId : setBooking}
                 placeholder={t('Select account')}
-                options={(connections.data?.connections ?? [])
-                  .filter(connection => connection.provider === provider)
-                  .map(connection => ({
-                    value: connection.id,
-                    label: connection.status === 'Connected' ? connection.name : `${connection.name} (${t(connection.status)})`,
-                    disabled: connection.status !== 'Connected',
-                  }))}
+                options={[
+                  ...(connections.data?.connections ?? [])
+                    .filter(connection => connection.provider === provider)
+                    .map(connection => {
+                      const name = provider === 'Calendly' ? `Calendly: ${connection.name}` : connection.name;
+                      return {
+                        value: connection.id,
+                        label: connection.status === 'Connected' ? name : `${name} (${t(connection.status)})`,
+                        disabled: connection.status !== 'Connected',
+                      };
+                    }),
+                  ...(provider === 'Calendly' ? [{ value: OWN_LINK, label: t('My own link') }] : []),
+                ]}
               />
             </label>
           ))}
+          {ownLink && (
+            <label className="span-2">
+              {t('Interview booking link') + ' '}
+              <input
+                name="interviewUrl"
+                defaultValue={campaign?.interviewUrl}
+                type="url"
+                pattern="https://.*"
+                maxLength={2000}
+                placeholder="https://cal.com/your-team/intro"
+              />
+            </label>
+          )}
           <label className="span-2">
             {t('Campaign name') + ' '}
             <input
@@ -169,17 +190,6 @@ export function CreateCampaignModal({
               max={100}
               defaultValue={campaign ? campaign.minimumFitScore * 100 : 75}
               required
-            />
-          </label>
-          <label className="span-2">
-            {t('Interview booking link') + ' '}
-            <input
-              name="interviewUrl"
-              defaultValue={campaign?.interviewUrl}
-              type="url"
-              pattern="https://.*"
-              maxLength={2000}
-              placeholder="https://cal.com/your-team/intro"
             />
           </label>
           <label className="span-2">

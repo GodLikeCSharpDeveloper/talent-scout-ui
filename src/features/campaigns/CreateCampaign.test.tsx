@@ -18,7 +18,9 @@ const campaign = aCampaign({
   status: 'Paused',
 });
 
-function setup() {
+const calendar = aConnection({ id: 'calendar-1', provider: 'Calendly', name: 'Calendar' });
+
+function setup(edited = campaign, calendars = [calendar]) {
   const { api } = fakeChrome();
   api.runtime.sendMessage.mockImplementation(async ({ request }) => ({
     ok: true,
@@ -28,12 +30,12 @@ function setup() {
         ? connectionsOf(
             aConnection({ id: 'sender-1', name: 'First sender' }),
             aConnection({ id: 'sender-2', name: 'Second sender' }),
-            aConnection({ id: 'calendar-1', provider: 'Calendly', name: 'Calendar' }),
+            ...calendars,
           )
-        : campaign,
+        : edited,
   }));
   const close = vi.fn();
-  renderWithApp(<CreateCampaignModal campaign={campaign} onClose={close} />);
+  renderWithApp(<CreateCampaignModal campaign={edited} onClose={close} />);
   const requests = () => api.runtime.sendMessage.mock.calls.map(([message]) => message.request);
   return { close, requests };
 }
@@ -93,6 +95,45 @@ it('submits a prefilled campaign edit with the chosen location ID using PUT', as
     minimumFitScore: 0.4,
     systemPrompt: 'Be concise',
     linkedInConnectionId: 'sender-2',
-    calendlyConnectionId: 'calendar-1',
+    calendlyConnectionId: null,
+    interviewUrl: 'https://calendly.com/example',
   });
+});
+
+it('hides the booking link when a Calendly account is used', async () => {
+  // Arrange
+  setup({ ...campaign, interviewUrl: '' });
+
+  // Act
+  const booking = await screen.findByText('Calendly: Calendar', { selector: 'span' });
+
+  // Assert
+  expect(booking).toBeTruthy();
+  expect(screen.queryByLabelText('Interview booking link')).toBeNull();
+});
+
+it('drops the own link after switching to a Calendly account', async () => {
+  // Arrange
+  const { close, requests } = setup();
+  await userEvent.click(screen.getByRole('combobox', { name: 'Interview booking' }));
+  await userEvent.click(await screen.findByRole('option', { name: 'Calendly: Calendar' }));
+
+  // Act
+  await userEvent.click(screen.getByRole('button', { name: 'Save campaign' }));
+
+  // Assert
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  const write = requests().find((request: ApiRequest) => request.method === 'PUT')!;
+  expect(write.body).toMatchObject({ calendlyConnectionId: 'calendar-1', interviewUrl: '' });
+});
+
+it('offers the own link when no Calendly account is connected', async () => {
+  // Arrange
+  setup({ ...campaign, interviewUrl: '' }, []);
+
+  // Act
+  const link = await screen.findByLabelText('Interview booking link');
+
+  // Assert
+  expect(link).toBeTruthy();
 });

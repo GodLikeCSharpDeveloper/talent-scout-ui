@@ -37,7 +37,8 @@ Could not disconnect account.|Не вдалося відключити акау�
 Allow popups to connect an account.|Дозвольте спливні вікна для підключення акаунта.|Разрешите всплывающие окна для подключения аккаунта.
 Account connection requires provider application settings on the server.|Для підключення налаштуйте застосунок провайдера на сервері.|Для подключения настройте приложение провайдера на сервере.
 LinkedIn account|Акаунт LinkedIn|Аккаунт LinkedIn
-Calendly account|Акаунт Calendly|Аккаунт Calendly
+Interview booking|Запис на співбесіду|Запись на интервью
+My own link|Власне посилання|Своя ссылка
 Select account|Виберіть акаунт|Выберите аккаунт
 NeedsReconnect|Потрібне перепідключення|Нужно переподключение
 WebhookError|Помилка вебхука|Ошибка вебхука
