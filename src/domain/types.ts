@@ -118,6 +118,7 @@ export interface Interview {
   provider: string;
   startsAt: string;
   endsAt: string;
+  cancelledAt?: string | null;
 }
 export interface AuditEvent {
   id: string;

@@ -287,6 +287,8 @@ Bookings appear here after they are recorded on the server.|Бронювання
 min.|хв.|мин.
 Time passed|Час минув|Время прошло
 Scheduled|Заплановано|Запланировано
+Interview rescheduled|Співбесіду перенесено|Интервью перенесено
+Interview cancelled|Співбесіду скасовано|Интервью отменено
 Times use your browser's time zone:|Часовий пояс браузера:|Время отображается в часовом поясе браузера:
 Loading…|Завантаження…|Загружаем данные…
 Could not load data|Не вдалося отримати дані|Не удалось получить данные

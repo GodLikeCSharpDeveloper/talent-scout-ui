@@ -462,6 +462,8 @@ export function Activity({ query }: { query: ReturnType<typeof useEvents> }) {
                   CandidateSearchCompleted: t('Search completed'),
                   ReplyAnalyzed: t('Reply analyzed'),
                   InterviewBooked: t('Interview booked'),
+                  InterviewRescheduled: t('Interview rescheduled'),
+                  InterviewCancelled: t('Interview cancelled'),
                   SearchCompleted: t('Search completed'),
                   RecruiterDecision: t('Recruiter decision'),
                   LinkedInConnectionRequestSent: t('Connection request sent'),

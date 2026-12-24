@@ -19,7 +19,7 @@ export function InterviewsPage() {
         <div className="section-title">
           <CalendarDays size={19} />
           <h2>{t('Booked meetings') + ' '}</h2>
-          <span className="count">{sorted.length}</span>
+          <span className="count">{sorted.filter((i) => !i.cancelledAt).length}</span>
         </div>
         <CampaignPicker value={id} onChange={setSelectedId} />
       </div>
@@ -68,9 +68,13 @@ export function InterviewsPage() {
                   </span>
                 </div>
                 <span
-                  className={`badge ${Date.parse(i.endsAt) < Date.now() ? '' : 'status-Active'}`}
+                  className={`badge ${i.cancelledAt || Date.parse(i.endsAt) < Date.now() ? '' : 'status-Active'}`}
                 >
-                  {Date.parse(i.endsAt) < Date.now() ? t('Time passed') : t('Scheduled')}
+                  {i.cancelledAt
+                    ? t('Cancelled')
+                    : Date.parse(i.endsAt) < Date.now()
+                      ? t('Time passed')
+                      : t('Scheduled')}
                 </span>
               </article>
             );
