@@ -26,6 +26,8 @@ const base = {
   minimumFitScore: 0.75,
   autoApproveCandidates: true,
   autoApproveInterviewInvitations: false,
+  aiDialogueEnabled: false,
+  aiDialogueReplyLimit: 10,
 };
 export const demoCampaigns: Campaign[] = [
   {

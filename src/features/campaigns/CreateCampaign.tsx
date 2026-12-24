@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCommand, useConnections } from '../../api/hooks';
 import { Button, Modal, Toggle } from '../../components/ui';
 import type { Campaign } from '../../domain/types';
+import { DialogueSettings } from './DialogueSettings';
 import { LocationPicker } from './LocationPicker';
 import { Select } from '../../components/Select';
 const OWN_LINK = 'own-link';
@@ -40,6 +41,8 @@ export function CreateCampaignModal({
   const [autoInvitations, setAutoInvitations] = useState(
     campaign?.autoApproveInterviewInvitations ?? false,
   );
+  const [dialogue, setDialogue] = useState(campaign?.aiDialogueEnabled ?? false);
+  const [replyLimit, setReplyLimit] = useState(campaign?.aiDialogueReplyLimit ?? 10);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -56,6 +59,8 @@ export function CreateCampaignModal({
           minimumFitScore: Number(data.minimumFitScore) / 100,
           autoApproveCandidates: autoCandidates,
           autoApproveInterviewInvitations: autoInvitations,
+          aiDialogueEnabled: dialogue,
+          aiDialogueReplyLimit: replyLimit,
         },
       },
       {
@@ -86,16 +91,22 @@ export function CreateCampaignModal({
                 placeholder={t('Select account')}
                 options={[
                   ...(connections.data?.connections ?? [])
-                    .filter(connection => connection.provider === provider)
-                    .map(connection => {
-                      const name = provider === 'Calendly' ? `Calendly: ${connection.name}` : connection.name;
+                    .filter((connection) => connection.provider === provider)
+                    .map((connection) => {
+                      const name =
+                        provider === 'Calendly' ? `Calendly: ${connection.name}` : connection.name;
                       return {
                         value: connection.id,
-                        label: connection.status === 'Connected' ? name : `${name} (${t(connection.status)})`,
+                        label:
+                          connection.status === 'Connected'
+                            ? name
+                            : `${name} (${t(connection.status)})`,
                         disabled: connection.status !== 'Connected',
                       };
                     }),
-                  ...(provider === 'Calendly' ? [{ value: OWN_LINK, label: t('My own link') }] : []),
+                  ...(provider === 'Calendly'
+                    ? [{ value: OWN_LINK, label: t('My own link') }]
+                    : []),
                 ]}
               />
             </label>
@@ -219,6 +230,12 @@ export function CreateCampaignModal({
           onChange={setAutoInvitations}
           title={t('Automatic invitations')}
           description={t('Automatically send booking links to interested candidates.')}
+        />
+        <DialogueSettings
+          enabled={dialogue}
+          onEnabledChange={setDialogue}
+          replyLimit={replyLimit}
+          onReplyLimitChange={setReplyLimit}
         />
         <div className="modal-actions">
           <Button variant="secondary" type="button" onClick={onClose}>

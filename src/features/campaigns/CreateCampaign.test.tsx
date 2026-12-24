@@ -100,6 +100,20 @@ it('submits a prefilled campaign edit with the chosen location ID using PUT', as
   });
 });
 
+it('saves the AI conversation settings', async () => {
+  // Arrange
+  const { close, requests } = setup();
+  await userEvent.click(screen.getByRole('switch', { name: 'AI conversation' }));
+
+  // Act
+  await userEvent.click(screen.getByRole('button', { name: 'Save campaign' }));
+
+  // Assert
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  const write = requests().find((request: ApiRequest) => request.method === 'PUT')!;
+  expect(write.body).toMatchObject({ aiDialogueEnabled: true, aiDialogueReplyLimit: 10 });
+});
+
 it('hides the booking link when a Calendly account is used', async () => {
   // Arrange
   setup({ ...campaign, interviewUrl: '' });

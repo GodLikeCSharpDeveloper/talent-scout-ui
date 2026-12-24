@@ -27,6 +27,8 @@ export interface Campaign {
   minimumFitScore: number;
   autoApproveCandidates: boolean;
   autoApproveInterviewInvitations: boolean;
+  aiDialogueEnabled: boolean;
+  aiDialogueReplyLimit: number;
   status: CampaignStatus;
   createdAt: string;
 }
@@ -103,7 +105,7 @@ export interface LinkedInContactState {
 export interface Message {
   id: string;
   enrollmentId: string;
-  kind: 'Initial' | 'Invitation' | 'Reply' | 'Manual';
+  kind: 'Initial' | 'Invitation' | 'Reply' | 'Manual' | 'AiReply';
   isDeleted?: boolean;
   isEdited?: boolean;
   content: string;

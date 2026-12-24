@@ -28,6 +28,8 @@ export const aCampaign = (patch: Partial<Campaign> = {}): Campaign => ({
   minimumFitScore: 0.4,
   autoApproveCandidates: false,
   autoApproveInterviewInvitations: false,
+  aiDialogueEnabled: false,
+  aiDialogueReplyLimit: 10,
   status: 'Active',
   createdAt: '2026-11-26T10:00:00Z',
   ...patch,

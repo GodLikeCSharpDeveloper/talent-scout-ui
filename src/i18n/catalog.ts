@@ -514,6 +514,10 @@ Webhook error|Помилка вебхука|Ошибка вебхука
 Login|Логін|Логин
 Password|Пароль|Пароль
 Sign in as administrator|Увійти як адміністратор|Войти как администратор
+AI conversation|Діалог з AI|Диалог с AI
+AI answers candidates and sends the booking link without approval when it sees a prospect. Unclear cases are passed to you.|AI відповідає кандидатам і без підтвердження надсилає посилання на дзвінок, коли бачить перспективу. Незрозумілі випадки передає вам.|AI отвечает кандидатам и без подтверждения отправляет ссылку на звонок, когда видит перспективу. Непонятные случаи передаёт вам.
+Maximum AI replies per candidate|Максимум відповідей AI одному кандидату|Максимум ответов AI одному кандидату
+Conversation passed to you|Діалог передано вам|Диалог передан вам
 Invalid login or password.|Неправильний логін або пароль.|Неверный логин или пароль.
 `
   .trim()

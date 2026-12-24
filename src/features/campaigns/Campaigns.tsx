@@ -28,6 +28,7 @@ import {
 } from '../../components/ui';
 import { formatDate, searchStopLabel } from '../../domain/pipeline';
 import type { Campaign, SearchResult } from '../../domain/types';
+import { DialogueSettings, MAX_DIALOGUE_REPLIES } from './DialogueSettings';
 import { CreateCampaignModal } from './CreateCampaign';
 import { CampaignStatus } from './CampaignStatus';
 import { CandidateTable } from '../candidates/CandidateTable';
@@ -461,6 +462,7 @@ export function Activity({ query }: { query: ReturnType<typeof useEvents> }) {
                   ProfileAssessed: t('Profile screened'),
                   CandidateSearchCompleted: t('Search completed'),
                   ReplyAnalyzed: t('Reply analyzed'),
+                  DialogueHandedOver: t('Conversation passed to you'),
                   InterviewBooked: t('Interview booked'),
                   InterviewRescheduled: t('Interview rescheduled'),
                   InterviewCancelled: t('Interview cancelled'),
@@ -487,10 +489,19 @@ function AiSettings({ campaign: c, onClose }: { campaign: Campaign; onClose: () 
   const [prompt, setPrompt] = useState(c.systemPrompt);
   const [first, setFirst] = useState(c.autoApproveCandidates);
   const [second, setSecond] = useState(c.autoApproveInterviewInvitations);
+  const [dialogue, setDialogue] = useState(c.aiDialogueEnabled);
+  const [replyLimit, setReplyLimit] = useState(c.aiDialogueReplyLimit);
   useEffect(() => {
     setFirst(c.autoApproveCandidates);
     setSecond(c.autoApproveInterviewInvitations);
-  }, [c.autoApproveCandidates, c.autoApproveInterviewInvitations]);
+    setDialogue(c.aiDialogueEnabled);
+    setReplyLimit(c.aiDialogueReplyLimit);
+  }, [
+    c.autoApproveCandidates,
+    c.autoApproveInterviewInvitations,
+    c.aiDialogueEnabled,
+    c.aiDialogueReplyLimit,
+  ]);
   const disabled = c.status === 'Stopped';
   return (
     <Modal
@@ -544,6 +555,13 @@ function AiSettings({ campaign: c, onClose }: { campaign: Campaign; onClose: () 
           title={t('Automatic invitations')}
           description={t('Allows interview links to interested candidates.')}
         />
+        <DialogueSettings
+          enabled={dialogue}
+          onEnabledChange={setDialogue}
+          replyLimit={replyLimit}
+          onReplyLimitChange={setReplyLimit}
+          disabled={disabled}
+        />
         <div className="inline-note">
           {t(
             'Enable Pipeline__WorkerEnabled on the server for background processing. Approval settings do not start the worker.',
@@ -554,12 +572,19 @@ function AiSettings({ campaign: c, onClose }: { campaign: Campaign; onClose: () 
             {t('Close') + ' '}
           </Button>
           <Button
-            disabled={disabled || approvals.isPending}
+            disabled={
+              disabled || approvals.isPending || replyLimit < 1 || replyLimit > MAX_DIALOGUE_REPLIES
+            }
             onClick={() =>
               approvals.mutate({
                 path: `/api/campaigns/${c.id}/approval-settings`,
                 method: 'PUT',
-                body: { autoApproveCandidates: first, autoApproveInterviewInvitations: second },
+                body: {
+                  autoApproveCandidates: first,
+                  autoApproveInterviewInvitations: second,
+                  aiDialogueEnabled: dialogue,
+                  aiDialogueReplyLimit: replyLimit,
+                },
               })
             }
           >
